@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>零点谈判</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 冷、紧、克制——深夜警戒线外的指挥车里，一部电话，一个人
+   IDEA: 指挥车里的监控板：大楼外立面 + 心电监护 + 一部通话中的电话
+   PICTURE: 夜色里的营业厅立面，每扇窗是一名人质；下面是他的"心电图"和三道心门
+   COLOUR and TYPE: 夜蓝 #0a1020 铺底，警灯红 #ff4d3d 与警灯蓝 #4d8dff 只用在灯和危险处，琥珀 #ffc56b 表示突破；Noto Sans SC 900 标题
+   LAYOUT: 顶部时间条；左 监控板 | 右 通话；手机上 监控板在上、通话在下，输入栏吸底 */
+:root{color-scheme:dark;--bg:#0a1020;--panel:#0f182c;--line:#22304d;--ink:#e8eefc;--mute:#93a2c2;--red:#ff4d3d;--blue:#4d8dff;--amber:#ffc56b;--green:#5ed6a0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:12px max(4vw,16px);border-bottom:1px solid var(--line);background:#070b16}
+.bar h1{margin:0;font:900 clamp(24px,3.6vw,34px)/1.05 "Noto Sans SC",sans-serif;letter-spacing:.06em}
+.bar h1 small{font-size:14px;font-weight:400;color:var(--mute);letter-spacing:0;margin-inline-start:10px}
+.clock{display:flex;align-items:baseline;gap:12px;font-variant-numeric:tabular-nums}
+.clock b{font:900 32px/1 "Noto Sans SC",sans-serif}
+.clock span{color:var(--mute);font-size:14px;white-space:nowrap}
+.clock span.hot{color:var(--red)}
+.mode{border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px;background:transparent;min-height:32px}
+.wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);max-width:1240px;margin:0 auto}
+.board{padding:18px clamp(14px,3vw,28px);display:flex;flex-direction:column;gap:14px;border-inline-end:1px solid var(--line)}
+.scene{position:relative;aspect-ratio:16/10;width:100%;border-radius:8px;overflow:hidden;background:#060a14}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.lightR{animation:pr 1.2s infinite}.lightB{animation:pb 1.2s infinite}
+@keyframes pr{0%,49%{opacity:.9}50%,100%{opacity:.15}}@keyframes pb{0%,49%{opacity:.15}50%,100%{opacity:.9}}
+@media (prefers-reduced-motion:reduce){.lightR,.lightB{animation:none;opacity:.5}}
+.meter{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
+.meter .v{text-align:end;font-variant-numeric:tabular-nums;font-weight:600}
+.ecg{height:46px;background:#07101e;border:1px solid var(--line);border-radius:6px;position:relative;overflow:hidden}
+.ecg svg{position:absolute;inset:0;width:100%;height:100%}
+.trust{height:14px;background:#0a1426;border:1px solid var(--line);border-radius:99px;position:relative;overflow:hidden}
+.trust i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#2b5fb8,var(--blue));transition:width .5s}
+.trust u{position:absolute;top:0;bottom:0;width:1px;background:#33476e}
+.stairs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-items:end}
+.stairs div{font-size:13px;text-align:center;padding:6px 2px;border-radius:4px;background:#0e1830;color:var(--mute);border:1px solid var(--line)}
+.stairs div.on{background:var(--blue);color:#06101f;border-color:var(--blue);font-weight:600}
+.stairs div.done{color:var(--ink);border-color:#3a5a95}
+.doors{display:flex;flex-direction:column;gap:6px}
+.door{font-size:14px;border:1px dashed #33476e;border-radius:6px;padding:8px 10px;color:var(--mute)}
+.door.open{border:1px solid var(--amber);color:var(--ink);background:rgba(255,197,107,.07)}
+.door b{color:var(--amber);font-weight:600;margin-inline-end:6px}
+.lbl{font-size:13px;color:var(--mute);margin:0 0 4px}
+.call{display:flex;flex-direction:column;min-height:0}
+.log{flex:1;overflow-y:auto;padding:18px clamp(14px,3vw,28px);display:flex;flex-direction:column;gap:10px;min-height:320px;max-height:calc(100vh - 250px)}
+.b{max-width:88%;padding:10px 14px;border-radius:12px;white-space:pre-wrap;word-break:break-word}
+.b.npc{background:#16213a;border:1px solid #263a62;align-self:flex-start}
+.b.npc .n{display:block;font-size:13px;color:var(--amber);margin-bottom:2px}
+.b.me{background:#1d3566;align-self:flex-end}
+.b.sys{align-self:center;color:var(--mute);font-size:14px;text-align:center;background:transparent;padding:4px}
+.b.alert{align-self:stretch;max-width:100%;background:rgba(255,77,61,.1);border:1px solid var(--red);color:#ffd9d4;font-size:15px}
+.b.win{align-self:stretch;max-width:100%;background:rgba(255,197,107,.1);border:1px solid var(--amber);color:#ffe9c4;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-self:flex-end;justify-content:flex-end;max-width:92%}
+.chip{font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute);background:#0d1628;white-space:nowrap}
+.chip.up{color:#a9f0cf;border-color:#2c6b52}.chip.down{color:#ffb3aa;border-color:#7a2f29}.chip.key{background:var(--amber);color:#1a1205;border-color:var(--amber)}
+.typing{color:var(--mute);font-size:14px;align-self:flex-start;padding:4px 14px}
+.input{border-top:1px solid var(--line);padding:12px clamp(14px,3vw,28px) 14px;background:#0b1324;display:flex;flex-direction:column;gap:8px}
+.pending{font-size:14px;color:#ffd9d4;background:rgba(255,77,61,.12);border-inline-start:3px solid var(--red);padding:6px 10px;border-radius:4px}
+.pending[hidden]{display:none}
+.row{display:flex;gap:8px}
+textarea{flex:1;resize:none;height:64px;background:#060c18;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px}
+.send{background:var(--blue);color:#06101f;border:0;border-radius:8px;padding:0 20px;font-weight:600;min-width:72px;min-height:44px}
+.send:disabled{opacity:.45;cursor:default}
+details.book{font-size:14px;color:var(--mute)}
+details.book summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+details.book ul{margin:6px 0;padding-inline-start:18px;display:grid;gap:4px}
+details.book b{color:var(--ink);font-weight:600}
+details.book .bad b{color:#ffb3aa}
+.veil{position:fixed;inset:0;background:rgba(3,6,12,.86);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.veil[hidden]{display:none}
+.card{background:#0f182c;border:1px solid #2c3e64;border-radius:10px;max-width:660px;width:100%;max-height:92vh;overflow-y:auto;padding:clamp(20px,4vw,34px)}
+.card h2{margin:0 0 8px;font:900 clamp(28px,5vw,40px)/1.1 "Noto Sans SC",sans-serif}
+.card p,.card li{color:#c9d4ec}
+.card ul{padding-inline-start:20px}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+.pick button{background:#0a1326;border:1px solid var(--line);border-radius:8px;padding:10px;text-align:start;min-height:64px}
+.pick button[aria-pressed=true]{border-color:var(--amber);background:rgba(255,197,107,.08)}
+.pick b{display:block}.pick span{font-size:13px;color:var(--mute)}
+.go{background:var(--amber);color:#1a1205;border:0;border-radius:8px;padding:12px 24px;font-weight:600;font-size:17px;min-height:48px}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:8px;padding:10px 16px;min-height:44px;margin-inline-start:8px}
+.grade{font:900 clamp(56px,10vw,88px)/1 "Noto Sans SC",sans-serif;color:var(--amber)}
+.fig{position:relative;height:180px;margin:10px 0}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.tips li{margin-bottom:6px}
+.ai{white-space:pre-wrap;background:#0a1326;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:15px;color:#dfe7f8}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-inline-end:4px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.board{border-inline-end:0;border-bottom:1px solid var(--line)}.log{max-height:none;min-height:260px}.input{position:sticky;bottom:0;z-index:2;box-shadow:0 -8px 16px rgba(0,0,0,.5)}.scene{aspect-ratio:16/8}}
+@media(max-width:600px){.clock b{font-size:26px}.stairs div{font-size:12px;padding:5px 0}.meter{grid-template-columns:3.6em minmax(0,1fr) 2.6em}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>零点谈判<small id="place">—</small></h1>
+  <div class="clock"><b id="clock">23:00</b><span id="left">距强攻 60 分钟</span><button class="mode" id="mode" type="button">离线模式</button></div>
+</header>
+<main class="wrap">
+  <section class="board" aria-label="现场监控">
+    <div class="scene"><svg id="scene" viewBox="0 0 480 300" role="img" aria-label="现场：每扇窗是一名人质"></svg></div>
+    <div>
+      <div class="meter"><span>情绪</span><div class="ecg"><svg id="ecg" preserveAspectRatio="none" viewBox="0 0 300 46"></svg></div><span class="v" id="vA">0</span></div>
+    </div>
+    <div class="meter"><span>信任</span><div class="trust"><i id="trustBar" style="width:5%"></i><u style="left:20%"></u><u style="left:40%"></u><u style="left:60%"></u><u style="left:80%"></u></div><span class="v" id="vR">0</span></div>
+    <div><p class="lbl">行为改变阶梯</p><div class="stairs" id="stairs"></div></div>
+    <div><p class="lbl">他的心门（问对问题、赢得信任才会打开）</p><div class="doors" id="doors"></div></div>
+  </section>
+  <section class="call" aria-label="通话">
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="input">
+      <div class="pending" id="pending" hidden></div>
+      <div class="row">
+        <textarea id="msg" placeholder="对着电话说……" aria-label="你对他说的话"></textarea>
+        <button class="send" id="send" type="button">说</button>
+      </div>
+      <details class="book"><summary>谈判手册（技巧与例句）</summary><ul id="book"></ul></details>
+    </div>
+  </section>
+</main>
+
+<div class="veil" id="intro">
+  <div class="card">
+    <h2>零点谈判</h2>
+    <p>23:00，报警电话。有人劫持了人质。你是今晚的危机谈判专家，手里只有一部电话。</p>
+    <ul>
+      <li><b>自由说话</b>：没有选项，你打的每一句话都会被判断用了什么技巧——情绪标注、开放式提问、复述、共情……还是命令、威胁、说教。</li>
+      <li><b>情绪</b>太高他会失控开枪；<b>信任</b>决定他愿意对你说什么。</li>
+      <li><b>心门</b>：他提的条件只是表面。打开三道心门，找到他真正在乎的东西。</li>
+      <li><b>交换</b>：信任够了，可以用水、食物、药、一通电话换一名人质。</li>
+      <li><b>突发</b>会打乱节奏，别装没看见。零点特警强攻；放出人质能多争取 15 分钟。</li>
+      <li>只有走上阶梯顶端，劝他出来才会成功。空头承诺会被识破。</li>
+    </ul>
+    <p class="lbl">选择案件</p>
+    <div class="pick" id="pick"></div>
+    <p class="lbl" id="introMode"></p>
+    <button class="go" id="start" type="button">接通电话</button>
+  </div>
+</div>
+<div class="veil" id="end" hidden><div class="card" id="endCard"></div></div>
+
+<script src="engine.js"></script>
+<script>
+{
+const E = window.HostageEngine;
+const $ = id => document.getElementById(id);
+let s = null, ai = null, useAI = false, busy = false, chosen = null, aiFails = 0;
+
+(async () => {
+  try { if (window.claude && window.claude.use) ai = await window.claude.use('sample'); } catch (e) { ai = null; }
+  useAI = !!ai; renderMode();
+})();
+function renderMode() {
+  $('mode').textContent = useAI ? 'AI 扮演中' : (ai ? '离线（点击启用 AI）' : '离线模式');
+  $('mode').disabled = !ai;
+  $('introMode').textContent = ai ? '对方由 Claude 实时扮演，并按专业危机谈判标准评判你的每句话。第一次说话时会请你授权。' : '当前是离线模式：按关键词识别技巧（在 Claude 里打开可启用 AI 扮演）。';
+}
+$('mode').onclick = () => { if (!ai) return; useAI = !useAI; renderMode(); };
+
+// 案件选择
+const pick = $('pick');
+[{ id: null, name: '随机案件', d: '不知道今晚是谁' }, ...E.SCENARIOS.map(x => ({ id: x.id, name: `${x.name}，${x.age}岁`, d: x.place }))].forEach(o => {
+  const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', o.id === null ? 'true' : 'false');
+  const n = document.createElement('b'); n.textContent = o.name; const d = document.createElement('span'); d.textContent = o.d; b.append(n, d);
+  b.onclick = () => { chosen = o.id; pick.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); };
+  pick.append(b);
+});
+// 手册
+const EX = { open_q: '"能跟我说说今天发生了什么吗？"', label: '"听起来你觉得被所有人逼到了墙角。"', paraphrase: '"所以你是说，银行骗你签了那份合同。"', empathy: '"换做是我，我也会气疯。"', minimal: '"嗯，我在听。"', name: '"我叫林川，你可以叫我老林。"', honest: '"我不骗你，车我给不了，但我能……"', reassure: '"我在这儿，不会挂电话。"', trade: '"我让人送水和吃的进去，你先让那位老人出来，行吗？"', surrender: '"把东西放下，走出来，我在门口等你。"', command: '"冷静！放下武器！"', threat: '"外面全是狙击手。"', argue: '"你这是犯罪你知道吗？"', why: '"你为什么要这么做？"', minimize: '"多大点事。"', promise_false: '"我保证你不用坐牢。"', fix: '（信任不足时）"你先出来，我们帮你找律师。"', small_talk: '跑题闲聊' };
+$('book').innerHTML = E.TECH_KEYS.map(k => `<li class="${E.TECH[k].good ? '' : 'bad'}"><b>${E.TECH[k].name}</b> ${EX[k] || ''}</li>`).join('');
+
+// ---------- 现场 ----------
+function scene() {
+  const sc = s.sc, n = sc.hostages;
+  let win = '';
+  for (let i = 0; i < n; i++) {
+    const x = 70 + i * (340 / n) + 10, w = 340 / n - 20;
+    const st = i < s.released ? 'out' : i >= n - Math.min(s.hurt, n - s.released) ? 'hurt' : 'in';
+    const fill = st === 'out' ? '#122039' : st === 'hurt' ? '#7a1f18' : '#ffcf7a';
+    win += `<rect x="${x}" y="120" width="${w}" height="80" rx="3" fill="${fill}" opacity="${st === 'out' ? 1 : .85}"/>`;
+    if (st !== 'out') win += `<circle cx="${x + w / 2}" cy="${152}" r="9" fill="#2a1a0c" opacity=".75"/><path d="M${x + w / 2 - 14} 200 Q${x + w / 2} 166 ${x + w / 2 + 14} 200Z" fill="#2a1a0c" opacity=".75"/>`;
+    else win += `<text x="${x + w / 2}" y="166" fill="#5ed6a0" font-size="13" text-anchor="middle">已释放</text>`;
+  }
+  const out = Array.from({ length: s.released }, (_, i) => `<g transform="translate(${40 + i * 22} 262)"><circle r="6" fill="#5ed6a0"/><path d="M-9 26 Q0 4 9 26Z" fill="#5ed6a0"/></g>`).join('');
+  $('scene').innerHTML = `
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1730"/><stop offset="1" stop-color="#05080f"/></linearGradient>
+    <radialGradient id="glowR" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff4d3d" stop-opacity=".8"/><stop offset="1" stop-color="#ff4d3d" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowB" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#4d8dff" stop-opacity=".8"/><stop offset="1" stop-color="#4d8dff" stop-opacity="0"/></radialGradient></defs>
+    <rect width="480" height="300" fill="url(#sky)"/>
+    <rect x="40" y="24" width="400" height="230" fill="#141c2e"/><rect x="40" y="24" width="400" height="6" fill="#26324d"/>
+    <rect x="40" y="60" width="400" height="36" fill="#0d1424"/>
+    <text x="240" y="85" fill="#7d8db0" font-size="17" text-anchor="middle" letter-spacing="4">${esc(sc.place)}</text>
+    ${win}
+    <rect x="210" y="208" width="60" height="46" fill="#0a0f1a"/>
+    <rect x="0" y="254" width="480" height="46" fill="#080c16"/>
+    <path d="M0 268 H480" stroke="#e9c54a" stroke-width="3" stroke-dasharray="14 10" opacity=".7"/>
+    <g transform="translate(380 262)"><rect x="-34" y="0" width="68" height="22" rx="6" fill="#dfe6f3"/><rect x="-22" y="-12" width="44" height="14" rx="4" fill="#c8d2e6"/>
+      <rect x="-14" y="-18" width="12" height="6" fill="#ff4d3d"/><rect x="2" y="-18" width="12" height="6" fill="#4d8dff"/>
+      <circle class="lightR" cx="-8" cy="-15" r="40" fill="url(#glowR)"/><circle class="lightB" cx="8" cy="-15" r="40" fill="url(#glowB)"/></g>
+    ${out}`;
+}
+function ecg() {
+  const A = s.A, amp = 4 + A * 0.18, beats = 3 + Math.round(A / 18);
+  let d = 'M0 23', w = 300 / beats;
+  for (let i = 0; i < beats; i++) { const x = i * w; d += ` L${x + w * .35} 23 L${x + w * .42} ${23 - amp * .3} L${x + w * .48} ${23 + amp * .4} L${x + w * .54} ${23 - amp} L${x + w * .6} ${23 + amp * .6} L${x + w * .68} 23 L${x + w} 23`; }
+  const col = A >= 80 ? '#ff4d3d' : A >= 60 ? '#ff9a5c' : A >= 40 ? '#ffc56b' : '#5ed6a0';
+  $('ecg').innerHTML = `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  $('vA').textContent = A; $('vA').style.color = col;
+}
+function render() {
+  const sc = s.sc;
+  $('place').textContent = sc.place;
+  const mm = s.t, hh = 23 + Math.floor(mm / 60);
+  $('clock').textContent = `${String(hh % 24).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`;
+  const left = Math.max(0, s.deadline - s.t);
+  $('left').textContent = `距强攻 ${left} 分钟`; $('left').className = left <= 12 ? 'hot' : '';
+  scene(); ecg();
+  $('trustBar').style.width = Math.max(2, s.R) + '%'; $('vR').textContent = s.R;
+  const st = E.stageOf(s.R);
+  $('stairs').innerHTML = E.STAGES.map((x, i) => `<div class="${i === st ? 'on' : i < st ? 'done' : ''}" style="margin-top:${(4 - i) * 6}px">${x.name}</div>`).join('');
+  $('doors').innerHTML = '';
+  sc.layers.forEach((L, i) => {
+    const d = document.createElement('div'); d.className = 'door' + (i < s.layers ? ' open' : '');
+    const b = document.createElement('b'); b.textContent = ['第一道', '第二道', '第三道'][i]; d.append(b);
+    d.append(i < s.layers ? L.text : (i === s.layers ? '锁着。' + (s.R < L.gate ? '他还不够信任你。' : '试着问问他的处境和感受。') : '锁着。'));
+    $('doors').append(d);
+  });
+  const p = $('pending');
+  if (s.pending) { p.hidden = false; p.textContent = '突发：' + s.pending.text + ' 回应它。'; } else p.hidden = true;
+  $('send').disabled = busy || s.over;
+}
+function bubble(who, text) {
+  const d = document.createElement('div'); d.className = 'b ' + who;
+  if (who === 'npc') { const n = document.createElement('span'); n.className = 'n'; n.textContent = s.sc.name; d.append(n); }
+  const t = document.createElement('span'); t.textContent = text; d.append(t);
+  $('log').append(d); scroll(); return t;
+}
+function note(cls, text) { const d = document.createElement('div'); d.className = 'b ' + cls; d.textContent = text; $('log').append(d); scroll(); }
+function chips(list) {
+  if (!list.length) return; const w = document.createElement('div'); w.className = 'chips';
+  list.forEach(([c, t]) => { const x = document.createElement('span'); x.className = 'chip ' + c; x.textContent = t; w.append(x); });
+  $('log').append(w); scroll();
+}
+function scroll() { const l = $('log'); l.scrollTop = l.scrollHeight; }
+function esc(v) { return String(v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+
+function techChips(res, before) {
+  const out = [];
+  res.judge.tech.forEach(k => { const T = E.TECH[k]; out.push([T.good ? 'up' : 'down', T.name]); });
+  const dR = s.R - before.R, dA = s.A - before.A;
+  if (dR) out.push([dR > 0 ? 'up' : 'down', `信任${dR > 0 ? '+' : ''}${dR}`]);
+  if (dA) out.push([dA < 0 ? 'up' : 'down', `情绪${dA > 0 ? '+' : ''}${dA}`]);
+  if (res.judge.quality === 2) out.push(['up', '说得好']); else if (res.judge.quality === 0) out.push(['down', '有点敷衍']);
+  if (res.judge.note) out.push(['', res.judge.note]);
+  for (const e of res.events) {
+    if (e.k === 'event_ignored') out.push(['down', '没回应突发 情绪+6']);
+    if (e.k === 'event') out.push(['down', '突发事件 情绪上升']);
+    if (e.k === 'event_ok') out.push(['up', '回应了突发']);
+    if (e.k === 'lie_exposed') out.push(['down', '谎言被识破 信任-20']);
+  }
+  chips(out);
+}
+function eventNotes(res) {
+  for (const e of res.events) {
+    if (e.k === 'layer') note('win', `心门打开（${e.n}/3）：${e.text}`);
+    if (e.k === 'release') note('win', e.medical ? '医护人员把低血糖的老人抬了出来。' : '一名人质走出了大门。指挥部：干得好。');
+    if (e.k === 'extend') note('sys', '指挥部同意多给你 15 分钟。');
+    if (e.k === 'event') note('alert', '突发：' + e.text);
+    if (e.k === 'lie_exposed') note('alert', '你之前的承诺被他识破了。');
+    if (e.k === 'shot') note('alert', e.hurt ? '枪响。有人质受伤。' : '枪响——他朝天花板开了一枪。');
+    if (e.k === 'medical_hurt') note('alert', '老人质晕倒了，情况危急。');
+    if (e.k === 'command_soft') note('sys', '指挥部看到了进展，同意继续谈。');
+    if (e.k === 'waver') note('sys', '他动摇了。再给他一点理由。');
+  }
+}
+
+$('msg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+$('send').onclick = () => send();
+
+async function send() {
+  if (busy || !s || s.over) return;
+  const text = $('msg').value.trim(); if (!text) return;
+  $('msg').value = ''; busy = true; render();
+  bubble('me', text);
+  let judge = null;
+  if (ai && useAI) {
+    try { judge = await ai.json(E.judgePrompt(s, text), { modelTier: 'quick' }); aiFails = 0; }
+    catch (e) { aiErr(e); }
+  }
+  if (!judge || typeof judge !== 'object') judge = E.classifyOffline(s, text);
+  const before = { R: s.R, A: s.A };
+  const res = E.playerTurn(s, text, judge);
+  techChips(res, before);
+  let reply = '';
+  if (ai && useAI) {
+    const el = bubble('npc', '……');
+    try {
+      const out = await ai(E.replyPrompt(s, text, res), { onText: ({ text: t }) => { el.textContent = t; scroll(); }, cache: false });
+      reply = String(out.text || '').trim();
+      el.textContent = reply || E.offlineReply(s, res);
+    } catch (e) { aiErr(e); el.textContent = reply = E.offlineReply(s, res); }
+    reply = el.textContent;
+  } else { reply = E.offlineReply(s, res); bubble('npc', reply); }
+  s.history.push({ who: 'npc', text: reply });
+  eventNotes(res);
+  busy = false; render();
+  if (res.ending) setTimeout(showEnd, 900); else $('msg').focus();
+}
+function aiErr(e) {
+  if (e && e.code === 'not_granted') { ai = null; useAI = false; renderMode(); note('sys', '没有授权 AI，改用离线模式。'); }
+  else if (e && e.code === 'rate_limited') note('sys', 'AI 有点忙，这一句按离线规则处理。');
+  else if (++aiFails >= 2) { useAI = false; renderMode(); note('sys', 'AI 连续出错，已切到离线模式，可点右上角切回。'); }
+}
+
+function chart(svg) {
+  const pts = [{ R: 5, A: s.sc.a0 }, ...s.timeline];
+  const draw = () => {
+    const W = svg.clientWidth || 600, H = svg.clientHeight || 180, n = Math.max(1, pts.length - 1);
+    const x = i => 28 + i * (W - 40) / n, y = v => 10 + (100 - v) * (H - 30) / 100;
+    const line = k => pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p[k]).toFixed(1)}`).join(' ');
+    let g = '';
+    [0, 50, 100].forEach(v => { g += `<line x1="28" x2="${W - 12}" y1="${y(v)}" y2="${y(v)}" stroke="#22304d"/><text x="4" y="${y(v) + 4}" fill="#93a2c2" font-size="11">${v}</text>`; });
+    svg.innerHTML = g + `<path d="${line('A')}" fill="none" stroke="#ff4d3d" stroke-width="2"/><path d="${line('R')}" fill="none" stroke="#4d8dff" stroke-width="2"/>`;
+  };
+  draw(); const ro = new ResizeObserver(draw); ro.observe(svg);
+}
+function showEnd() {
+  const en = s.ending, db = E.debrief(s);
+  $('endCard').innerHTML = `<h2>${esc(en.title)}</h2><p>${esc(en.text)}</p>
+    <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class="grade">${en.grade}</div>
+      <div><div>得分 <b>${en.score}</b></div><div>人质 ${s.hostages - en.hurt}/${s.hostages} 平安 · 释放 ${s.released} · 心门 ${s.layers}/3</div><div>用时 ${s.t} 分钟 · ${s.turn} 句话</div></div></div>
+    <p class="lbl" style="margin-top:14px">一整晚的信任与情绪</p>
+    <div class="legend"><span><i style="background:#4d8dff"></i>信任</span><span><i style="background:#ff4d3d"></i>情绪</span></div>
+    <div class="fig"><svg id="chart"></svg></div>
+    <p class="lbl">复盘</p><ul class="tips" id="tips"></ul>
+    <p class="lbl">你用过的技巧</p><p id="used"></p>
+    <div id="aiBox"></div>
+    <button class="go" id="again" type="button">再接一通</button>${ai ? '<button class="ghost" id="aiDb" type="button">请 AI 教练点评</button>' : ''}`;
+  db.tips.forEach(t => { const li = document.createElement('li'); li.textContent = t; $('tips').append(li); });
+  $('used').textContent = db.used.map(u => `${u.name}×${u.n}`).join('　') || '—';
+  $('end').hidden = false; chart($('chart'));
+  $('again').onclick = () => { $('end').hidden = true; $('intro').hidden = false; };
+  if ($('aiDb')) $('aiDb').onclick = coach;
+}
+async function coach() {
+  const btn = $('aiDb'); btn.disabled = true;
+  const box = document.createElement('div'); box.className = 'ai'; box.textContent = '教练在看录音……'; $('aiBox').append(box);
+  const tr = s.history.map(h => (h.who === 'me' ? '谈判专家：' : `${s.sc.name}：`) + h.text).join('\n');
+  const p = `你是资深危机谈判教官。下面是一次模拟劫持人质谈判的完整录音（${s.sc.name}，${s.sc.place}），结局：${s.ending.title}。
+他内心三层真相：${s.sc.layers.map(l => l.text).join(' / ')}
+录音：
+${tr}
+
+请用中文给学员点评，直接、具体、引用他的原话：
+1. 做得最好的一句，为什么好。
+2. 最伤的一句，换成怎么说更好（给出可直接照说的替代句）。
+3. 错过的关键时机。
+4. 下次一条最重要的建议。
+不超过 260 字，不要客套。`;
+  try { const out = await ai(p, { onText: ({ text }) => { box.textContent = text; } }); box.textContent = out.text; }
+  catch (e) { box.textContent = '教练暂时不在（' + (e && e.code || '出错') + '）。'; btn.disabled = false; }
+}
+
+function start() {
+  s = E.newGame((Date.now() ^ (Math.random() * 1e9)) >>> 0, chosen);
+  $('intro').hidden = true; $('log').innerHTML = '';
+  note('sys', `23:00 · ${s.sc.place}。电话接通了。`);
+  note('sys', `嫌疑人${s.sc.name}，${s.sc.age}岁，手中 ${s.sc.hostages} 名人质。诉求：${s.sc.demand}`);
+  s.history[0] && bubble('npc', s.history[0].text);
+  render(); $('msg').focus();
+}
+$('start').onclick = start;
+window.__hos = { get s() { return s; }, E };
+}
+</script>
+</body>
+</html>

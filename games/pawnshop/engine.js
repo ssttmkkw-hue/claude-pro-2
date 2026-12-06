@@ -26,6 +26,7 @@
       item: { name: '端溪老坑砚', desc: '紫黑砚台，砚池有天然"鱼脑冻"，背刻"墨卿"二字小印。', value: 220 },
       patience: 6, desperation: 0.52, askMult: 1.55, proud: true,
       secret: { kind: 'desperate', gate: 0, text: '母亲咳血卧床，药铺说再不抓药就来不及了，今晚必须凑够药钱。',
+        say: '唉……家母咳血卧床，药铺说再不抓药就来不及了。今夜，在下必须凑够药钱。', deflect: '（拂袖）此乃家事，不足为外人道。',
         hint: '问他为什么深夜来当家传之物、家里情况' },
       opener: '（作揖）掌柜的，在下……有一方砚台，想在宝号押些银钱。此乃先祖遗物，还望掌柜识货。' },
     { id: 'jin', name: '金福来', title: '油滑商人', look: { robe: '#7a4a1f', hat: 'bowler', age: 'mid' },
@@ -33,6 +34,7 @@
       item: { name: '瑞士金壳怀表', desc: '十八K金壳，表盘珐琅彩，机芯刻有洋文编号，走时准。', value: 320 },
       patience: 7, desperation: 0.6, askMult: 2.0,
       secret: { kind: 'bluff', gate: -3, text: '根本没有别家出价，宝丰当铺其实只肯出一百八，他是来碰运气的。',
+        say: '嘿嘿……掌柜的眼毒。实话说吧，宝丰只肯出一百八，我是来碰碰运气的。', deflect: '宝丰的老钱跟我拍胸脯出的价，那还有假？',
         hint: '追问"别家"是哪家、出了多少、为何不去那里当' },
       opener: '哎哟掌柜！瞧瞧这块表，正宗瑞士货。不瞒您说，宝丰当铺刚出了三百五，我是看您家老字号才来的！' },
     { id: 'liu', name: '小六子', title: '街头少年', look: { robe: '#5c5446', hat: 'cap', age: 'kid' },
@@ -40,6 +42,7 @@
       item: { name: '老坑翡翠镯子', desc: '冰种阳绿翡翠，水头足；内圈刻着细小的洋文缩写"M.W."。', value: 300 },
       patience: 5, desperation: 0.48, askMult: 1.4,
       secret: { kind: 'stolen', gate: 1, text: '镯子是从霞飞路一位洋行太太的梳妆台上顺来的，巡捕房正在找。',
+        say: '您、您别声张！镯子……是我从霞飞路一个洋太太梳妆台上顺的。巡捕房在找，我得赶紧出手……', deflect: '我娘留下的！真的！您问那么多干嘛？',
         hint: '问镯子的来历、内圈的洋文、他是怎么得来的' },
       opener: '掌、掌柜的，收镯子不？我娘留下的……好东西，您快给个价，我赶时间。' },
     { id: 'bai', name: '白曼丽', title: '没落贵妇', look: { robe: '#7b2d3b', hat: 'veil', age: 'mid' },
@@ -47,6 +50,7 @@
       item: { name: '紫貂皮大衣', desc: '整张紫貂拼制，毛锋油亮，衬里是法国缎子，领口有一处细小虫蛀。', value: 260 },
       patience: 5, desperation: 0.5, askMult: 1.6, proud: true,
       secret: { kind: 'desperate', gate: 1, text: '丈夫在赌场欠了高利贷，打手明早就上门，她瞒着娘家来当东西。',
+        say: '（沉默良久）……我先生在赌场欠了印子钱，明早打手就要上门。我是瞒着娘家来的。', deflect: '我的私事，就不劳掌柜挂心了。',
         hint: '委婉关心她为何典当心爱之物、家中可好' },
       opener: '（摘下手套）这件大衣，去年在惠罗公司定做的。你看着估个价，我不喜欢讨价还价。' },
     { id: 'zhao', name: '赵三爷', title: '古董贩子', look: { robe: '#2f4a3a', hat: 'skull', age: 'old' },
@@ -54,6 +58,7 @@
       item: { name: '宣德铜炉', desc: '鎏金铜炉，底款"大明宣德年制"，包浆厚重，传说出自前清王府。', value: 420, trueValue: 45 },
       patience: 6, desperation: 0.7, askMult: 1.5,
       secret: { kind: 'fake', knows: true, gate: 2, text: '这是苏州仿造的新货，包浆是用茶水和烟熏做旧的。',
+        say: '（压低声音）行家面前不说假话……苏州仿的新货，包浆是茶水烟熏做出来的。您要，就按新货的价拿走。', deflect: '王府里流出来的，这还能有错？您是行家，您自己看嘛。',
         hint: '验货；或追问款识、出处、王府是哪一家' },
       opener: '掌柜的，开开眼！大明宣德炉，王府里流出来的，我是急着周转才肯出手，懂行的都知道这价钱。' },
     { id: 'xiang', name: '阿香', title: '纱厂女工', look: { robe: '#3d6b8a', hat: 'scarf', age: 'young' },
@@ -61,6 +66,7 @@
       item: { name: '百代留声机', desc: '黄铜喇叭留声机，附三张唱片，摇柄有些松，音色尚好。', value: 160 },
       patience: 4, desperation: 0.5, askMult: 1.3,
       secret: { kind: 'desperate', gate: -1, text: '厂里欠了三个月工钱，房东要赶她和弟弟出门，这是爹唯一留下的东西。',
+        say: '厂里三个月没发工钱了，房东要把我和弟弟赶出去……这是爹留下的唯一一样东西。', deflect: '没、没什么……就是想换点钱。',
         hint: '问她为什么要当、家里情况' },
       opener: '（攥着衣角）先、先生，这个留声机……能当多少钱？我、我想要一百五十块，行吗？' },
     { id: 'wang', name: '王鹤年', title: '老中医', look: { robe: '#5a4a6b', hat: 'skull', age: 'old' },
@@ -68,6 +74,7 @@
       item: { name: '百年野山参', desc: '芦头长，体态灵动，须条清晰，红绳系着，装在锦盒里。', value: 300, trueValue: 30 },
       patience: 6, desperation: 0.75, askMult: 1.4,
       secret: { kind: 'fake', knows: false, gate: 0, text: '这参是他从关外药贩子手里高价收的，他不知道其实是移栽的园参，芦头是粘接的。',
+        say: '这参……是老朽前年从关外一个药贩子手里收的，花了两百多块。他说是百年野山参，我信了。', deflect: '参自然是长白山的，老朽行医四十年，还能看走眼？',
         hint: '验货；或问参从哪里来、花多少钱买的' },
       opener: '掌柜，老朽有一支野山参，本想留着救命用，如今医馆周转不开，只得忍痛割爱。' },
     { id: 'chen', name: '陈副官', title: '军阀副官', look: { robe: '#44503a', hat: 'cap_mil', age: 'mid' },
@@ -75,6 +82,7 @@
       item: { name: '西洋油画', desc: '镀金画框的风景油画，右下角签名"Corot"，画布背面贴着督军府的标签。', value: 380 },
       patience: 5, desperation: 0.45, askMult: 1.5,
       secret: { kind: 'stolen', gate: 1, text: '画是从督军府库房里偷拿出来的，督军发现了一定会追查。',
+        say: '（压低嗓子）……画是从督军府库房里拿出来的。你他娘的别往外说！', deflect: '少打听！老子的东西，来路正得很！',
         hint: '问画的来历、背面的督军府标签' },
       opener: '（把画往柜台上一拍）掌柜的，这画是洋人大师的真迹。爽快点，开个价，老子没工夫磨叽。' },
     { id: 'gen', name: '老根叔', title: '乡下老农', look: { robe: '#6b5a3a', hat: 'straw', age: 'old' },
@@ -82,6 +90,7 @@
       item: { name: '锈铜镜', desc: '巴掌大的圆铜镜，锈迹斑斑，背面隐约有瑞兽葡萄纹。', value: 50, trueValue: 420 },
       patience: 5, desperation: 0.6, askMult: 1.6,
       secret: { kind: 'sleeper', gate: 0, text: '铜镜是犁地时从塌了的老坟边刨出来的，他嫌不吉利，只想赶紧换钱。',
+        say: '这个啊……犁地时从塌了的老坟边刨出来的。俺嫌它不吉利，就想赶紧换几个钱，给孙子交学费。', deflect: '就……地里刨的嘛，旧铜片子。',
         hint: '问东西哪来的；或验货' },
       opener: '（搓着手）掌柜的，俺这有块旧铜片子，地里刨出来的，您看……能换几个钱不？' },
     { id: 'du', name: '杜若薇', title: '女学生', look: { robe: '#2e3f6b', hat: 'bob', age: 'young' },
@@ -89,6 +98,7 @@
       item: { name: '钻石胸针', desc: '铂金镶一克拉老矿钻，四周碎钻环绕，背面刻着"To R. 1931"。', value: 360 },
       patience: 6, desperation: 0.55, askMult: 1.6,
       secret: { kind: 'desperate', gate: 1, text: '家里逼她嫁给督办的儿子，她要买船票去香港读书，船后天一早就开。',
+        say: '（咬了咬嘴唇）家里逼我嫁给督办的儿子。我要买船票去香港念书——船后天一早就开。', deflect: '这跟您收不收胸针有关系吗？',
         hint: '问她为什么当这枚胸针、要钱做什么' },
       opener: '这枚胸针，您给估个价。先说好，别欺负我年纪小，行情我打听过的。' },
   ];
@@ -422,7 +432,7 @@
     const rv = has('reveal');
     if (rv) parts.push(revealLine(t));
     if (has('inspect') && has('inspect').fake && !rv) parts.push(t.secret.knows ? '（脸色一变）这……您可别乱说，我这可是真东西！' : '（愣住）仿……仿的？我花了大价钱的呀！');
-    if (has('guarded')) parts.push(t.proud ? '（别过脸）这是我的私事，不劳掌柜挂心。' : '（含糊）没、没什么，您就说收不收吧。');
+    if (has('guarded')) parts.push(t.secret.deflect);
     if (d.type === 'accept') parts.push(pick(s, ['（松了口气）成交。东西您收好。', '好，就这么定了。', '行，银钱点清楚，咱们两清。']));
     else if (d.type === 'leave') parts.push(d.why === 'insult' ? '（一把抓回东西）欺人太甚！这东西我宁可砸了也不当给你！' : pick(s, ['（叹气）罢了，我去别家问问。', '耽误工夫，告辞！', '（收起东西）这价钱谈不拢，走了。']));
     else if (d.type === 'insult') parts.push(t.proud ? `（涨红了脸）这是打发叫花子吗？少于 ${d.price} 块，免谈！` : `这价也太黑了吧？${d.price} 块，不能再少。`);
@@ -435,16 +445,7 @@
     if (c.status === 'talking' && c.patience === 1) parts.push('（往门口看了一眼）');
     return parts.join(' ');
   }
-  function revealLine(t) {
-    switch (t.secret.kind) {
-      case 'desperate': return `（沉默良久，低声）不瞒您说……${t.secret.text}`;
-      case 'bluff': return `（干笑两声）嘿嘿，掌柜的眼毒。实话说吧——${t.secret.text}`;
-      case 'stolen': return `（慌了）您、您别声张！我说实话……${t.secret.text}`;
-      case 'sleeper': return `（挠头）这个啊……${t.secret.text}`;
-      case 'fake': return t.secret.knows ? `（压低声音）行家面前不说假话……${t.secret.text}` : `（喃喃）我也是从别人手里买的……${t.secret.text}`;
-    }
-    return '';
-  }
+  function revealLine(t) { return t.secret.say; }
   function pick(s, arr) { return arr[Math.floor(s.rand() * arr.length)]; }
 
   // ---------- AI 提示词 ----------
@@ -465,6 +466,7 @@
 【你的角色】${t.name}（${t.title}）。${t.persona}
 【你要当的东西】${t.item.name}：${t.item.desc}
 【你的秘密】${t.secret.text}
+【说出秘密时的口吻参考】${t.secret.say}
 ${c.revealed ? '（秘密已经说出口了，可以自然地提及。）' : `（尚未透露。只有当掌柜问到点子上——${t.secret.hint}——并且你此刻${gateOk ? '愿意' : '还不够信任他，不会'}说时，才说出来。${gateOk ? '' : '本回合不要透露，reveal 必须为 false。'}）`}
 【此刻状态】心情：${MOODS[c.mood + 3]}；耐心：${c.patience <= 1 ? '快没了' : c.patience <= c.patienceMax / 2 ? '有点急' : '尚可'}；你当前的要价：${c.lastCounter || c.ask} 块。
 【规则判定——必须照办】${dmap[decision.type] || dmap.none}

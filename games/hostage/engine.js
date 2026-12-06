@@ -154,12 +154,13 @@
     if (clean) dR += s.streak >= 4 ? 2 : 1;
     if (j.promise) s.lies.push({ turn: s.turn, exposed: false, text });
 
-    // 待处理事件：回应了就化解，没回应就恶化
+    // 待处理事件：回应了就化解，没回应就恶化。用威胁/命令的口气"提到"它不算回应
+    if (j.address && ['threat', 'command', 'argue', 'minimize'].includes(j.tech[0])) j.address = false;
     if (s.pending) {
       const p = s.pending;
       if (j.address) { dA -= 8; dR += 3; ev.push({ k: 'event_ok', id: p.id }); if (p.id === 'family' && s.layers >= 2) { dR += 6; ev.push({ k: 'family_bond' }); } s.pending = null; }
       else if (p.id === 'medical' && j.trade) { /* 在交换里处理 */ }
-      else if (s.turn - p.turn >= 1) { dA += 6; ev.push({ k: 'event_ignored', id: p.id }); if (s.turn - p.turn >= 2) { if (p.id === 'medical') { s.hurt++; ev.push({ k: 'medical_hurt' }); } s.pending = null; } }
+      else if (s.turn - p.turn >= 1) { dA += 6; s.ignored = (s.ignored || 0) + 1; ev.push({ k: 'event_ignored', id: p.id }); if (s.turn - p.turn >= 2) { if (p.id === 'medical') { s.hurt++; ev.push({ k: 'medical_hurt' }); } s.pending = null; } }
     }
 
     // 交换人质
@@ -179,8 +180,8 @@
     // 劝降
     if (j.surrender) {
       const R2 = s.R + dR, A2 = s.A + dA;
-      if (R2 >= 65 && s.layers >= 3 && A2 <= 55) { return end(s, 'surrender', ev); }
-      if (R2 >= 58 && s.layers >= 3 && A2 <= 65 && s.wavering) { return end(s, 'surrender', ev); }
+      if (R2 >= 65 && s.layers >= 3 && A2 <= 55) { return end(s, 'surrender', ev, applied, j); }
+      if (R2 >= 58 && s.layers >= 3 && A2 <= 65 && s.wavering) { return end(s, 'surrender', ev, applied, j); }
       if (R2 >= 50 && s.layers >= 2) { s.wavering = true; dA -= 3; ev.push({ k: 'waver' }); }
       else { dA += 10; dR -= 5; ev.push({ k: 'surrender_fail' }); }
     }
@@ -230,7 +231,7 @@
     s.over = true;
     const safe = s.hostages - s.hurt;
     let ending;
-    if (kind === 'surrender') ending = { id: 'surrender', title: '和平落幕', text: `${s.sc.name}把武器放在地上，举着双手走了出来。所有人质平安。` };
+    if (kind === 'surrender') ending = { id: 'surrender', title: '和平落幕', text: `${s.sc.name}把武器放在地上，举着双手走了出来。` + (s.hurt ? `但今晚有 ${s.hurt} 名人质受了伤。` : '所有人质平安。') };
     else if (kind === 'tragedy') ending = { id: 'tragedy', title: '无法挽回', text: '电话里传来一声枪响，然后是长久的忙音。特警冲了进去。' };
     else if (s.A < 45 && s.R >= 50) ending = { id: 'storm_calm', title: '强攻·平安', text: `零点，特警突入。${s.sc.name}情绪稳定，没有反抗，人质全部获救——但他到最后也没等到一个愿意听他说完的人。` };
     else { s.hurt += s.A >= 70 ? 2 : 1; ending = { id: 'storm_bad', title: '强攻·流血', text: `零点，特警突入。混乱中${s.sc.name}挥舞武器，有人质受伤。` }; }
@@ -325,7 +326,6 @@
       else if (s.R > 45) out.push(pick(s, ['……你跟他们不一样。', '（声音缓和了些）你还在吗？', '我也不想走到这一步的。']));
       else out.push(pick(s, ['嗯。', '然后呢？你想说什么？', '我听着。']));
     }
-    if (has('event')) out.push(`（${has('event').text.replace(/。$/, '')}）`);
     return out.join(' ');
   }
   function layerVoice(sc, lay) { return lay.text.replace(/^他/, '我').replace(/他的/g, '我的').replace(/(他)/g, '我'); }
@@ -360,7 +360,7 @@ ${hist}
 
   function replyPrompt(s, text, res) {
     const sc = s.sc; const ev = res.events;
-    const hist = s.history.slice(-8).map(h => (h.who === 'me' ? '谈判专家：' : `${sc.name}：`) + h.text).join('\n');
+    const hist = s.history.slice(-9, -1).map(h => (h.who === 'me' ? '谈判专家：' : `${sc.name}：`) + h.text).join('\n');
     const desc = ev.map(e => ({
       layer: `你第一次说出了这件事（用自己的话说出来，要有情绪）：${e.text}`,
       guarded: '他想打听你的事，但你还不够信任他，拒绝深谈。',
@@ -402,6 +402,8 @@ ${hist}
     bad.slice(0, 2).forEach(([k, n]) => tips.push(`你用了 ${n} 次「${TECH[k].name}」。${TECH[k].tip}`));
     goodNot.slice(0, 2).forEach(k => tips.push(`没用过「${TECH[k].name}」：${TECH[k].tip}`));
     if (s.lies.length) tips.push(`你做了 ${s.lies.length} 个兑现不了的承诺，其中 ${s.lies.filter(l => l.exposed).length} 个被识破。`);
+    if (s.ignored) tips.push(`突发情况被你晾了 ${s.ignored} 回合。他看得见外面发生的一切，装没看见只会让他觉得你在骗他——先回应突发，再谈别的。`);
+    if (s.hurt) tips.push(`${s.hurt} 名人质受伤。低血糖的老人是最好的交换机会：信任只要 20 就能换。`);
     if (s.layers < 3) tips.push(`你只走进了他心里的第 ${s.layers} 层。真正的突破口是：「${s.sc.layers[2].text}」`);
     if (!tips.length) tips.push('教科书级别的谈判。');
     return { used: used.map(([k, n]) => ({ k, name: TECH[k].name, n, good: TECH[k].good })), tips };

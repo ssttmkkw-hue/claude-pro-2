@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>永昌当铺</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;900&family=Noto+Sans+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 民国冬夜的当铺，暗、暖、带点江湖气；你是高柜台后的朝奉
+   IDEA: 一张当票 + 一座高柜台：客人在灯下，东西压在当票上，香在烧
+   PICTURE: 左侧灯下的客人立绘与柜台，当票写着物件与估价，一炷香代表耐心
+   COLOUR and TYPE: 黑漆 #15100d 为底，朱砂 #a8322a 招牌，金箔 #d8a64a 点睛，当票纸 #efe3c8；标题 Noto Serif SC 900，正文 Noto Sans SC
+   LAYOUT: 顶部招牌条；主区 柜台场景 | 对话；手机上 场景在上、对话在下 */
+:root{color-scheme:dark;--bg:#15100d;--wood:#3b2117;--wood2:#5a3020;--ink:#f1e7d3;--mute:#b9a88c;--red:#a8322a;--gold:#d8a64a;--paper:#efe3c8;--pink:#3a1712;--jade:#5fa486}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sign{background:var(--red);background-image:linear-gradient(180deg,#b9392f,#8e2820);border-bottom:4px solid var(--gold);padding:12px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+.sign h1{margin:0;font:900 clamp(26px,4vw,40px)/1.05 "Noto Serif SC",serif;color:#ffe7b0;letter-spacing:.12em;text-shadow:0 2px 0 #5d1510}
+.sign h1 small{font-size:14px;letter-spacing:.05em;color:#f5cfa0;font-weight:500;margin-inline-start:10px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.stat{display:flex;flex-direction:column;line-height:1.2}
+.stat b{font-size:20px;color:#fff3d6}.stat span{font-size:13px;color:#f3c9a3}
+.mode{border:1px solid #f3c9a3;border-radius:99px;padding:4px 12px;font-size:13px;background:transparent;color:#ffe7b0;min-height:32px}
+.shop{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:0;max-width:1240px;margin:0 auto;min-height:calc(100vh - 80px)}
+.counter{position:relative;background:radial-gradient(ellipse at 50% 18%,#4a2e1c 0,#22150f 55%,var(--bg) 100%);padding:20px clamp(14px,3vw,32px) 24px;display:flex;flex-direction:column;gap:14px}
+.scene{position:relative;aspect-ratio:10/9;max-height:440px;width:100%;margin:0 auto}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.who h2{margin:0;font:900 28px/1.1 "Noto Serif SC",serif;color:var(--paper)}
+.who .title{color:var(--mute);font-size:15px;margin-inline-start:8px}
+.moodtag{font-size:14px;padding:2px 10px;border-radius:99px;background:#2b1a12;border:1px solid #6b4a30;white-space:nowrap}
+.ticket{background:var(--paper);color:#2a1a10;border-radius:4px;padding:14px 16px 12px;position:relative;box-shadow:0 6px 0 #0b0806,inset 0 0 0 1px #c9b48c;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px}
+.ticket .stamp{grid-row:1/4;writing-mode:vertical-rl;font:900 22px/1 "Noto Serif SC",serif;color:var(--red);border:2px solid var(--red);padding:6px 4px;border-radius:3px;align-self:start}
+.ticket h3{margin:0;font:900 20px/1.25 "Noto Serif SC",serif}
+.ticket p{margin:0;font-size:14px;color:#4b3626}
+.est{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;font-size:14px;color:#4b3626;font-variant-numeric:tabular-nums}
+.est b{font-size:20px;color:#2a1a10;white-space:nowrap}
+.est .tag{font-size:13px;padding:1px 8px;border-radius:3px;background:#2a1a10;color:var(--paper)}
+.est .tag.bad{background:var(--red)}.est .tag.good{background:#2f6b52}
+.secret{font-size:14px;color:var(--mute);border-inline-start:3px solid var(--gold);padding:2px 10px}
+.secret.known{color:var(--paper)}
+.talk{display:flex;flex-direction:column;background:#1b1410;border-inline-start:1px solid #3a2a20;min-height:0}
+.log{flex:1;overflow-y:auto;padding:18px clamp(14px,3vw,28px);display:flex;flex-direction:column;gap:12px;min-height:280px;max-height:calc(100vh - 290px)}
+.b{max-width:86%;padding:10px 14px;border-radius:10px;white-space:pre-wrap;word-break:break-word}
+.b.npc{background:#2c1f17;border:1px solid #4a3324;align-self:flex-start}
+.b.npc .n{display:block;font-size:13px;color:var(--gold);margin-bottom:2px}
+.b.me{background:#3c2a1a;align-self:flex-end;border:1px solid #6b4a30}
+.b.me .o{display:inline-block;margin-inline-start:8px;font-size:13px;background:var(--gold);color:#1d140e;border-radius:4px;padding:0 6px;white-space:nowrap}
+.b.sys{align-self:center;background:transparent;color:var(--mute);font-size:14px;text-align:center;max-width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-self:flex-end;justify-content:flex-end;max-width:92%}
+.chip{font-size:13px;padding:2px 9px;border-radius:99px;background:#241812;border:1px solid #4a3324;color:var(--mute);white-space:nowrap}
+.chip.up{color:#9fe0bf;border-color:#2f6b52}.chip.down{color:#ffaa9a;border-color:#7a2d24}.chip.key{color:#1d140e;background:var(--gold);border-color:var(--gold)}
+.typing{color:var(--mute);font-size:14px;align-self:flex-start;padding:4px 14px}
+.typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mute);margin:0 2px;animation:bl 1s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes bl{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.typing i{animation:none}}
+.input{border-top:1px solid #3a2a20;padding:12px clamp(14px,3vw,28px) 16px;display:flex;flex-direction:column;gap:10px;background:#1f1712}
+.sugg{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.sugg button{flex:none;font-size:14px;background:#2a1d15;border:1px solid #4a3324;border-radius:99px;padding:6px 12px;min-height:36px;color:var(--ink)}
+.row{display:flex;gap:8px;align-items:stretch}
+textarea{flex:1;resize:none;height:64px;background:#120d0a;border:1px solid #4a3324;border-radius:8px;padding:10px 12px;font-size:16px}
+.price{display:flex;flex-direction:column;width:112px}
+.price label{font-size:13px;color:var(--mute)}
+.price input{background:#120d0a;border:1px solid #4a3324;border-radius:8px;padding:8px 10px;font-size:16px;width:100%;font-variant-numeric:tabular-nums}
+.send{background:var(--gold);color:#1d140e;border:0;border-radius:8px;padding:0 18px;font-weight:600;min-width:72px;min-height:44px}
+.send:disabled,.acts button:disabled{opacity:.45;cursor:default}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{background:transparent;border:1px solid #6b4a30;border-radius:8px;padding:8px 14px;min-height:44px;color:var(--ink)}
+.acts button.take{border-color:var(--gold);color:var(--gold);font-weight:600}
+.hint{font-size:13px;color:var(--mute)}
+.detect{font-size:13px;color:var(--gold);min-height:18px}
+.veil{position:fixed;inset:0;background:rgba(8,5,4,.82);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.veil[hidden]{display:none}
+.card{background:var(--paper);color:#2a1a10;border-radius:6px;max-width:620px;width:100%;max-height:92vh;overflow-y:auto;padding:clamp(20px,4vw,36px);box-shadow:0 0 0 6px var(--red),0 0 0 8px var(--gold)}
+.card h2{margin:0 0 8px;font:900 clamp(28px,5vw,40px)/1.1 "Noto Serif SC",serif;color:var(--red)}
+.card p,.card li{font-size:16px;color:#3b2a1c}
+.card ul{padding-inline-start:20px;margin:8px 0}
+.card .go{background:var(--red);color:#ffe7b0;border:0;border-radius:6px;padding:12px 22px;font-size:17px;font-weight:600;min-height:48px;margin-top:10px}
+.card .ghost{background:transparent;border:1px solid #8a6b4a;border-radius:6px;padding:10px 16px;min-height:44px;margin-top:10px;margin-inline-start:8px;color:#3b2a1c}
+.card table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+.card td,.card th{border-bottom:1px solid #d3bf98;padding:6px 4px;text-align:start;vertical-align:top}
+.card td.num,.card th.num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font:900 clamp(40px,8vw,64px)/1 "Noto Serif SC",serif;color:var(--red)}
+.pos{color:#2f6b52}.neg{color:var(--red)}
+@media(max-width:860px){.input{position:sticky;bottom:0;z-index:2;box-shadow:0 -8px 16px rgba(0,0,0,.4)}.shop{grid-template-columns:minmax(0,1fr)}.talk{border-inline-start:0;border-top:1px solid #3a2a20}.log{max-height:none;min-height:240px}.scene{max-height:300px;aspect-ratio:4/3}.counter{padding-bottom:14px}}
+@media(max-width:600px){.price{width:92px}.stats{gap:12px}.stat b{font-size:17px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:#7a5f45}}
+</style>
+</head>
+<body>
+<header class="sign">
+  <h1>永昌當<small>民国廿三年 · 冬夜</small></h1>
+  <div class="stats">
+    <div class="stat"><b id="sCash">500</b><span>柜上现银</span></div>
+    <div class="stat"><b id="sRep">0</b><span>名声</span></div>
+    <div class="stat"><b id="sIdx">1/4</b><span>今夜客人</span></div>
+    <button class="mode" id="mode" type="button" title="切换 AI / 离线">离线模式</button>
+  </div>
+</header>
+
+<main class="shop">
+  <section class="counter" aria-label="柜台">
+    <div class="scene"><svg id="scene" viewBox="0 0 400 360" role="img" aria-label="客人立绘"></svg></div>
+    <div class="who"><h2 id="cName">—</h2><span class="moodtag" id="cMood">平常</span></div>
+    <div class="ticket">
+      <div class="stamp">当票</div>
+      <h3 id="iName">—</h3>
+      <p id="iDesc"></p>
+      <div class="est"><span>估价</span><b id="iEst">—</b><span class="tag" id="iTag">未验</span><span id="iAsk"></span></div>
+    </div>
+    <div class="secret" id="cSecret">心事：看不透</div>
+  </section>
+
+  <section class="talk" aria-label="对话">
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="input">
+      <div class="sugg" id="sugg"></div>
+      <div class="row">
+        <textarea id="msg" placeholder="说点什么……比如：请坐，这砚台是哪来的？我出一百二十块。" aria-label="对客人说的话"></textarea>
+        <div class="price"><label for="price">报价（可空）</label><input id="price" type="number" inputmode="numeric" min="0" step="5" placeholder="块"></div>
+        <button class="send" id="send" type="button">说</button>
+      </div>
+      <div class="detect" id="detect"></div>
+      <div class="acts">
+        <button id="bInspect" type="button">细看验货</button>
+        <button id="bTake" class="take" type="button" disabled>接受对方开价</button>
+        <button id="bBye" type="button">送客</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="veil" id="intro">
+  <div class="card">
+    <h2>永昌当铺</h2>
+    <p>民国二十三年冬，上海。老朝奉病倒了，今晚由你坐高柜台。四位客人会在打烊前上门，各怀心事。</p>
+    <ul>
+      <li><b>用嘴做生意</b>：自由打字和客人交谈、讨价还价。报价可以写在话里（"我出一百五"），也可以填在报价框。</li>
+      <li><b>香是耐心</b>：每说一句烧一截，烧完客人就走。来回报价才会让他松口，光闲聊让不了几个钱。</li>
+      <li><b>心事是钥匙</b>：问到点子上、让他信任你，他才会说出秘密——可能是急用钱，可能是赃物，可能是假货。</li>
+      <li><b>验货</b>要客人多等一截香，但能识破仿品、看清真价。</li>
+      <li><b>名声</b>：厚道会让后面的客人更好说话；趁火打劫来钱快，但街坊都看着。</li>
+    </ul>
+    <p>打烊时 <b>利润 + 名声×20 ≥ 250</b> 才交得上房租。</p>
+    <p class="hint" id="introMode"></p>
+    <button class="go" id="start" type="button">开门迎客</button>
+  </div>
+</div>
+<div class="veil" id="end" hidden><div class="card" id="endCard"></div></div>
+
+<script src="engine.js"></script>
+<script>
+{
+const E = window.PawnEngine;
+const $ = id => document.getElementById(id);
+let s = null, ai = null, useAI = false, busy = false, aiFails = 0;
+
+// ---------- AI 接入 ----------
+(async () => {
+  try { if (window.claude && window.claude.use) ai = await window.claude.use('sample'); } catch (e) { ai = null; }
+  useAI = !!ai; renderMode();
+})();
+function renderMode() {
+  const m = $('mode');
+  m.textContent = useAI ? 'AI 扮演中' : (ai ? '离线模式（点击启用 AI）' : '离线模式');
+  m.disabled = !ai;
+  $('introMode').textContent = ai ? '客人由 Claude 实时扮演，并判断你话里的分寸。第一次说话时会请你授权。' : '当前是离线模式：客人按关键词理解你的话（建议在 Claude 里打开以启用 AI 扮演）。';
+}
+$('mode').onclick = () => { if (!ai) return; useAI = !useAI; renderMode(); };
+
+// ---------- 立绘 ----------
+const SKIN = { young: '#e9c6a1', mid: '#dcb48c', old: '#d4ab85', kid: '#ecc9a4' };
+function hat(type, age) {
+  const hair = age === 'old' ? '#9a958c' : '#1c1612';
+  switch (type) {
+    case 'bowler': return `<path d="M150 118 Q200 70 250 118 Z" fill="#1d1a17"/><ellipse cx="200" cy="118" rx="64" ry="9" fill="#1d1a17"/>`;
+    case 'cap': return `<path d="M156 122 Q200 78 246 122 Z" fill="#4a4033"/><path d="M200 122 L262 128 L246 120 Z" fill="#3a3228"/>`;
+    case 'cap_mil': return `<path d="M156 120 Q200 82 244 120 Z" fill="#3c4833"/><rect x="154" y="116" width="92" height="9" fill="#2a3324"/><path d="M168 125 Q200 136 232 125" fill="#161a12"/><circle cx="200" cy="106" r="5" fill="${'#d8a64a'}"/>`;
+    case 'veil': return `<path d="M160 130 Q170 86 200 84 Q236 86 240 130 Q232 108 200 106 Q168 108 160 130Z" fill="${hair}"/><ellipse cx="222" cy="96" rx="22" ry="8" fill="#2b1b20"/><path d="M204 96 L250 98 L246 136 L206 130Z" fill="none" stroke="#2b1b20" stroke-width=".8" stroke-dasharray="2 3"/>`;
+    case 'skull': return `<path d="M164 122 Q200 80 236 122 Z" fill="#231a14"/><circle cx="200" cy="90" r="4" fill="#a8322a"/>${age === 'old' ? '<path d="M166 160 Q200 190 234 160 Q228 196 200 200 Q172 196 166 160Z" fill="#cfcac0" opacity=".9"/>' : ''}`;
+    case 'straw': return `<ellipse cx="200" cy="116" rx="78" ry="12" fill="#c9a660"/><path d="M164 116 Q200 80 236 116Z" fill="#b8954f"/><path d="M164 116 L236 116" stroke="#8a6c34" stroke-width="3"/>`;
+    case 'scarf': return `<path d="M156 150 Q152 92 200 86 Q248 92 244 150 Q238 112 200 108 Q162 112 156 150Z" fill="#9c4a3e"/><path d="M160 150 Q200 214 240 150 L246 170 Q200 226 154 170Z" fill="#9c4a3e"/>`;
+    case 'bob': return `<path d="M156 160 Q150 90 200 86 Q250 90 244 160 L232 160 Q236 116 200 112 Q164 116 168 160Z" fill="${hair}"/>`;
+    default: return `<path d="M164 128 Q166 92 200 90 Q234 92 236 128 Q226 108 200 106 Q174 108 164 128Z" fill="${hair}"/>`;
+  }
+}
+function portrait(c) {
+  const L = c.t.look, m = c.mood, skin = SKIN[L.age] || SKIN.mid;
+  const brow = m <= -1 ? 4 : m >= 2 ? -2 : 0, mouth = 172 + m * 2.4;
+  const pat = Math.max(0, c.patience) / c.patienceMax;
+  const stick = 150 * pat;
+  const kid = L.age === 'kid' ? 10 : 0;
+  return `
+  <defs>
+    <radialGradient id="lamp" cx="50%" cy="18%" r="65%"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".55"/><stop offset=".5" stop-color="#ff9a3c" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3d22"/><stop offset=".08" stop-color="#5a2e1b"/><stop offset="1" stop-color="#2b160e"/></linearGradient>
+    <linearGradient id="robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${L.robe}"/><stop offset="1" stop-color="#120c09"/></linearGradient>
+  </defs>
+  <rect width="400" height="360" fill="url(#lamp)"/>
+  <rect x="30" y="40" width="70" height="200" rx="4" fill="#1e130d" opacity=".7"/><rect x="300" y="40" width="70" height="200" rx="4" fill="#1e130d" opacity=".7"/>
+  <g transform="translate(0 ${kid})">
+    <path d="M90 360 Q100 238 200 222 Q300 238 310 360Z" fill="url(#robe)"/>
+    <path d="M176 224 L200 262 L224 224" fill="none" stroke="#0e0907" stroke-width="3" opacity=".6"/>
+    <rect x="186" y="196" width="28" height="30" fill="${skin}"/>
+    <ellipse cx="200" cy="152" rx="40" ry="48" fill="${skin}"/>
+    <path d="M170 140 l14 ${brow}" stroke="#2a1d14" stroke-width="3" stroke-linecap="round"/><path d="M230 140 l-14 ${brow}" stroke="#2a1d14" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="183" cy="153" rx="4" ry="${m <= -2 ? 2 : 4}" fill="#1a120d"/><ellipse cx="217" cy="153" rx="4" ry="${m <= -2 ? 2 : 4}" fill="#1a120d"/>
+    <path d="M186 174 Q200 ${mouth} 214 174" fill="none" stroke="#6b2f24" stroke-width="3" stroke-linecap="round"/>
+    ${L.age === 'old' ? '<path d="M172 128 q8 -3 16 0 M212 128 q8 -3 16 0" stroke="#9a7a5c" stroke-width="1.5" fill="none"/>' : ''}
+    ${hat(L.hat, L.age)}
+  </g>
+  <rect x="0" y="268" width="400" height="92" fill="url(#wood)"/>
+  <rect x="0" y="264" width="400" height="8" fill="#8a4a2a"/>
+  <g transform="translate(352 ${258 - stick})">
+    <rect x="-2" y="0" width="4" height="${stick}" fill="#8b5a3a"/>
+    <circle cx="0" cy="0" r="${pat > 0 ? 3.5 : 0}" fill="#ff7a2a"/>
+    <path d="M0 -4 q-8 -14 0 -26 q8 -12 -2 -26" stroke="#cbbfae" stroke-width="1.6" fill="none" opacity="${pat > 0 ? .5 : 0}"/>
+  </g>
+  <rect x="338" y="256" width="28" height="10" rx="3" fill="#6b5a3a"/>
+  <text x="352" y="296" fill="#c9a87a" font-size="14" text-anchor="middle">耐心</text>`;
+}
+
+// ---------- 渲染 ----------
+function render() {
+  const c = E.cur(s);
+  $('sCash').textContent = s.cash; $('sRep').textContent = (s.rep > 0 ? '+' : '') + s.rep;
+  $('sIdx').textContent = `${Math.min(s.idx + 1, s.queue.length)}/${s.queue.length}`;
+  if (!c) return;
+  $('scene').innerHTML = portrait(c);
+  $('cName').innerHTML = ''; $('cName').append(c.t.name); const ti = document.createElement('span'); ti.className = 'title'; ti.textContent = c.t.title; $('cName').append(ti);
+  $('cMood').textContent = '心情：' + E.MOODS[c.mood + 3];
+  $('iName').textContent = c.t.item.name; $('iDesc').textContent = c.t.item.desc;
+  $('iEst').textContent = `${c.estimate[0]}–${c.estimate[1]} 块`;
+  const k = c.t.secret.kind, tag = $('iTag');
+  if (c.inspected && k === 'fake') { tag.textContent = '仿品'; tag.className = 'tag bad'; }
+  else if (c.inspected && k === 'sleeper') { tag.textContent = '古物！'; tag.className = 'tag good'; }
+  else if (c.inspected) { tag.textContent = '已验·真'; tag.className = 'tag good'; }
+  else if (c.revealed && k === 'fake') { tag.textContent = '仿品'; tag.className = 'tag bad'; }
+  else { tag.textContent = '未验'; tag.className = 'tag'; }
+  $('iAsk').textContent = c.status === 'talking' ? `客人要价 ${c.lastCounter || c.ask} 块` : '';
+  const sec = $('cSecret');
+  sec.textContent = c.revealed ? '心事：' + c.t.secret.text : '心事：看不透。多问几句，让他信任你。';
+  sec.className = 'secret' + (c.revealed ? ' known' : '');
+  const talking = c.status === 'talking';
+  $('send').disabled = busy || !talking; $('bInspect').disabled = busy || !talking || c.inspected; $('bBye').disabled = busy || !talking;
+  const tk = $('bTake'); tk.disabled = busy || !talking || !c.lastCounter; tk.textContent = c.lastCounter ? `接受开价 ${c.lastCounter} 块` : '接受对方开价';
+  renderSugg(c);
+}
+function renderSugg(c) {
+  const box = $('sugg'); box.innerHTML = '';
+  if (c.status !== 'talking') return;
+  const mid = Math.round((c.estimate[0] + c.estimate[1]) / 2 * 0.5 / 5) * 5;
+  const list = c.round === 0 ? ['请坐，先喝杯热茶，慢慢说。', `这${c.t.item.name.slice(-2)}是从哪儿得来的？`, '深夜来当东西，可是遇到什么难处了？']
+    : [`我最多出 ${mid} 块。`, '东西是好东西，可这价钱……您再让让。', '您说实话，为什么急着出手？'];
+  list.forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { $('msg').value = t; $('msg').focus(); detect(); }; box.append(b); });
+}
+function bubble(who, text, offer) {
+  const d = document.createElement('div'); d.className = 'b ' + who;
+  if (who === 'npc') { const n = document.createElement('span'); n.className = 'n'; n.textContent = E.cur(s).t.name; d.append(n); }
+  d.append(document.createTextNode(text));
+  if (offer != null && who === 'me') { const o = document.createElement('span'); o.className = 'o'; o.textContent = `出价 ${offer}`; d.append(o); }
+  $('log').append(d); scroll();
+}
+function chips(list) {
+  if (!list.length) return;
+  const w = document.createElement('div'); w.className = 'chips';
+  list.forEach(([cls, t]) => { const c = document.createElement('span'); c.className = 'chip ' + cls; c.textContent = t; w.append(c); });
+  $('log').append(w); scroll();
+}
+function sys(text) { const d = document.createElement('div'); d.className = 'b sys'; d.textContent = text; $('log').append(d); scroll(); }
+function scroll() { const l = $('log'); l.scrollTop = l.scrollHeight; }
+let typingEl = null;
+function typing(on) {
+  if (on && !typingEl) { typingEl = document.createElement('div'); typingEl.className = 'typing'; typingEl.innerHTML = '<i></i><i></i><i></i>'; $('log').append(typingEl); scroll(); }
+  if (!on && typingEl) { typingEl.remove(); typingEl = null; }
+}
+function eventChips(res) {
+  const out = [];
+  for (const e of res.events) {
+    if (e.k === 'mood') out.push([e.d > 0 ? 'up' : 'down', `心情${e.d > 0 ? '+' : ''}${e.d}${e.note ? '·' + e.note : ''}`]);
+    if (e.k === 'counter') out.push(['', `还价 ${e.price}`]);
+    if (e.k === 'insult') out.push(['down', '压价太狠，被冒犯了']);
+    if (e.k === 'reveal') out.push(['key', '心事揭开']);
+    if (e.k === 'guarded') out.push(['', '他还有所保留，需要更多信任']);
+    if (e.k === 'inspect') out.push([e.fake ? 'down' : 'up', e.text]);
+    if (e.k === 'nocash') out.push(['down', '柜上现银不够']);
+    if (e.k === 'rep') out.push([e.d > 0 ? 'up' : 'down', `名声${e.d > 0 ? '+' : ''}${e.d}·${e.why}`]);
+  }
+  chips(out);
+}
+
+// ---------- 回合 ----------
+function detect() {
+  const p = $('price').value, t = $('msg').value;
+  const o = p ? +p : E.parseOffer(t);
+  $('detect').textContent = o != null ? `将按 ${o} 块报价${p ? '' : '（从你的话里识别；如果不是报价，可在报价框写 0 再清空）'}` : '';
+}
+$('msg').addEventListener('input', detect); $('price').addEventListener('input', detect);
+$('msg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+$('send').onclick = () => send();
+$('bInspect').onclick = () => send('（拿起来对着灯，仔细验看）让我细看看。', true);
+$('bTake').onclick = () => {
+  if (busy) return; const c = E.cur(s); const p = c.lastCounter; const r = E.acceptCounter(s); if (!r) return;
+  bubble('me', `好，就按你说的 ${p} 块。`, null);
+  after(r, r.decision.type === 'accept' ? E.offlineReply(s, r) : '（狐疑）掌柜的，柜上有这么多现钱吗？');
+};
+$('bBye').onclick = () => {
+  if (busy) return; const r = E.dismiss(s); if (!r) return;
+  bubble('me', '对不住，这东西小号不收。您请回吧。'); after(r, '（收起东西）……告辞。');
+};
+
+async function send(forced, inspect) {
+  if (busy) return;
+  const c = E.cur(s); if (!c || c.status !== 'talking') return;
+  const text = (forced || $('msg').value).trim();
+  const pv = forced ? '' : $('price').value;
+  let offer = pv !== '' ? Math.round(+pv) : E.parseOffer(text);
+  if (offer === 0) offer = null;
+  if (!text && offer == null) return;
+  const said = text || `我出 ${offer} 块。`;
+  if (!forced) { $('msg').value = ''; $('price').value = ''; detect(); }
+  busy = true; render();
+  bubble('me', said, offer);
+  const decision = E.preview(s, offer);
+  let judge = null, reply = '';
+  if (ai && useAI) {
+    typing(true);
+    try {
+      const out = await ai.json(E.buildPrompt(s, said, offer, decision), { modelTier: 'default' });
+      if (out && typeof out === 'object') { judge = out; reply = String(out.reply || '').trim(); aiFails = 0; }
+    } catch (e) {
+      if (e && e.code === 'not_granted') { ai = null; useAI = false; renderMode(); sys('没有授权 AI，改用离线模式。'); }
+      else if (e && e.code === 'rate_limited') sys('AI 有点忙，这一句先按离线规则处理。');
+      else if (++aiFails >= 2) { useAI = false; renderMode(); sys('AI 连续出错，已切到离线模式，可随时点右上角切回。'); }
+    }
+    typing(false);
+  }
+  const offlineJ = E.classifyOffline(s, said);
+  if (!judge) judge = offlineJ;
+  if (inspect) judge.inspect = true;
+  const res = E.playerTurn(s, said, offer, judge);
+  if (!reply || res.decision.type !== decision.type || res.events.some(e => e.k === 'inspect')) {
+    const off = E.offlineReply(s, res);
+    reply = reply && res.decision.type === decision.type ? reply + ' ' + off : off;
+  }
+  after(res, reply);
+}
+
+function after(res, reply) {
+  const c = E.cur(s);
+  if (reply) { c.history.push({ who: 'npc', text: reply }); bubble('npc', reply); }
+  eventChips(res);
+  busy = false; render();
+  if (c.status !== 'talking') settle(c);
+}
+
+function settle(c) {
+  const txt = c.status === 'deal' ? `成交：${c.t.item.name}，付出 ${c.price} 块。` : c.status === 'left' ? `${c.t.name}走了，生意没做成。` : `你请${c.t.name}离开了。`;
+  sys(txt);
+  const box = $('sugg'); box.innerHTML = '';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'send'; b.style.padding = '8px 20px';
+  const last = s.idx + 1 >= s.queue.length;
+  b.textContent = last ? '打烊结账' : '请下一位'; b.onclick = nextCustomer; box.append(b); b.focus();
+}
+
+function nextCustomer() {
+  const r = E.next(s);
+  if (r) return showEnd(r);
+  $('log').innerHTML = '';
+  const c = E.cur(s);
+  sys(`门帘一挑，进来一位${c.t.title}。`);
+  bubble('npc', c.t.opener);
+  render(); $('msg').focus();
+}
+
+function showEnd(r) {
+  render();
+  const rows = s.ledger.map(e => {
+    const L = r.lines.find(x => x.name === e.name);
+    const gain = e.gain != null ? e.gain : null;
+    return `<tr><td data-l="客人">${esc(e.name)}</td><td data-l="物件">${esc(e.item)}</td><td class="num" data-l="付出">${e.price != null ? e.price : '—'}</td><td class="num ${gain > 0 ? 'pos' : gain < 0 ? 'neg' : ''}" data-l="盈亏">${gain != null ? (gain > 0 ? '+' : '') + gain : '—'}</td><td data-l="结果">${esc(L ? L.text : (e.status === 'left' ? '客人走了' : '送客'))}</td></tr>`;
+  }).join('');
+  $('endCard').innerHTML = `<h2>${esc(r.grade)}</h2>
+    <p>${r.pass ? '房租交上了。老朝奉病好后听说了今晚，捋着胡子笑了。' : '账面不够交房租……明天怕是要被东家骂了。'}</p>
+    <div class="big">${r.score}</div><p>利润 <b>${r.profit}</b> 块 · 名声 <b>${r.rep > 0 ? '+' : ''}${r.rep}</b>（×20）· 目标 250</p>
+    <table class="stack"><thead><tr><th>客人</th><th>物件</th><th class="num">付出</th><th class="num">盈亏</th><th>结果</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="hint">每晚的客人、物件和底价都会重新洗牌。</p>
+    <button class="go" id="again" type="button">再开一夜</button>`;
+  $('end').hidden = false; $('again').onclick = start; $('again').focus();
+}
+function esc(v) { return String(v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+
+function start() {
+  s = E.newGame((Date.now() ^ (Math.random() * 1e9)) >>> 0);
+  $('end').hidden = true; $('intro').hidden = true;
+  $('log').innerHTML = '';
+  const c = E.cur(s);
+  sys('掌灯了。门外北风呼呼地刮。');
+  sys(`门帘一挑，进来一位${c.t.title}。`);
+  bubble('npc', c.t.opener);
+  render(); $('msg').focus();
+}
+$('start').onclick = start;
+window.__pawn = { get s() { return s; }, E };
+}
+</script>
+</body>
+</html>
