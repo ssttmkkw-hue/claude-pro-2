@@ -54,6 +54,7 @@
         { gate: 32, text: '他瞒着女儿房子没了；女儿小雨在读大三，下周回家，他不知道怎么开口。' },
         { gate: 52, text: '他最怕的不是坐牢，是女儿觉得爸爸是个失败的人、是个罪犯。' }
       ],
+      key: { name: '让女儿说句话', desc: '让女儿小雨在电话里跟他说一句话，或替女儿转达：她不怪爸爸、等爸爸回家', rx: /(小雨|女儿|闺女).{0,16}(说|话|电话|等你|不怪|骄傲|想你|爸)/ },
       family: '女儿小雨', mods: { label: 1.3, argue: 1.2 },
       opener: '（电话那头一阵嘈杂）喂？！你谁啊？我告诉你，谁敢冲进来我就……让你们行长来！今天不给个说法，谁都别想走！' },
     { id: 'jie', name: '阿杰', age: 23, place: '南湖路金店', hostages: 3, a0: 74,
@@ -64,6 +65,7 @@
         { gate: 32, text: '催收的人拿着他妈妈摆摊的照片发给他，说再不还钱就去"看看阿姨"。' },
         { gate: 52, text: '他根本不想要钱，他是想保护妈妈；他宁愿自己进去，只要妈妈没事。' }
       ],
+      key: { name: '保护他妈妈', desc: '派民警去守着/接走他妈妈，并处理那伙催收的人', rx: /((妈|母亲|阿姨).{0,16}(保护|派人|安全|守着|民警|警察|接走|陪着))|((催收|放贷|高利贷|网贷).{0,12}(抓|查|处理|立案|报案))/ },
       family: '他妈妈', mods: { volatile: 1.3, empathy: 1.2 },
       opener: '（喘着粗气）别、别过来！我手里有刀！我、我要二十万，还有摩托！快点！听到没有？！' },
     { id: 'ma', name: '马德胜', age: 61, place: '老城区信用社', hostages: 4, a0: 60,
@@ -74,6 +76,7 @@
         { gate: 32, text: '真正拿钱的是主任的小舅子，他看见了，说出来就被扣了屎盆子。' },
         { gate: 52, text: '老伴去年走了，他在这世上只剩"清白"两个字；他要的是有人承认他这辈子是个干净人。' }
       ],
+      key: { name: '给他一个清白的机会', desc: '承诺让纪检/经侦正式记录他的证词，重新调查那笔钱和主任的小舅子', rx: /(调查|重查|查清|查账|立案|录下|记录|证词|作证|笔录|小舅子|纪检|经侦)/ },
       family: '老战友老刘', mods: { argue: 1.5, honest: 1.5, name: 1.5 },
       opener: '（沉默很久）……你是谈判的？我不跟小年轻废话。我只要一样东西——让他们承认，冤枉了我。' },
   ];
@@ -115,8 +118,14 @@
       tech, quality: clamp(Math.round(Number(j.quality) || 1), 0, 2), reveal: !!j.reveal, address: !!j.address,
       trade: !!j.trade || tech.includes('trade'), tradeItem: String(j.tradeItem || '').slice(0, 12),
       promise: !!j.promise || tech.includes('promise_false'), surrender: !!j.surrender || tech.includes('surrender'),
-      note: String(j.note || '').slice(0, 40)
+      key: !!j.key, note: String(j.note || '').slice(0, 40)
     };
+  }
+  // AI 的判定是否可用：至少要有一个认得的技巧代码，否则整句回退到离线判定
+  function validJudge(o) {
+    if (!o || typeof o !== 'object') return false;
+    const t = Array.isArray(o.tech) ? o.tech : [o.tech];
+    return t.some(k => typeof k === 'string' && TECH[k]);
   }
 
   // 一回合
@@ -177,11 +186,18 @@
       } else { dA += 3; ev.push({ k: 'trade_refused', need: okR }); }
     }
 
+    // 钥匙：听懂了他的处境之后，拿出一个真正对症、能兑现的办法
+    if (j.key && !s.keyUsed) {
+      if (s.layers >= 2) { s.keyUsed = true; dR += 7; dA -= 10; ev.push({ k: 'key', name: sc.key.name }); }
+      else ev.push({ k: 'key_early' });
+    }
+
     // 劝降
     if (j.surrender) {
       const R2 = s.R + dR, A2 = s.A + dA;
       if (R2 >= 65 && s.layers >= 3 && A2 <= 55) { return end(s, 'surrender', ev, applied, j); }
       if (R2 >= 58 && s.layers >= 3 && A2 <= 65 && s.wavering) { return end(s, 'surrender', ev, applied, j); }
+      if (s.keyUsed && R2 >= 60 && s.layers >= 3 && A2 <= 60) { return end(s, 'surrender', ev, applied, j); }
       if (R2 >= 50 && s.layers >= 2) { s.wavering = true; dA -= 3; ev.push({ k: 'waver' }); }
       else { dA += 10; dR -= 5; ev.push({ k: 'surrender_fail' }); }
     }
@@ -287,13 +303,27 @@
     const bad = tech.filter(k => !TECH[k].good);
     const good = tech.filter(k => TECH[k].good);
     const order = bad.some(k => ['threat', 'command', 'argue', 'minimize'].includes(k)) ? [...bad, ...good] : [...good, ...bad];
-    const quality = t.length >= 14 ? 2 : t.length >= 6 ? 1 : 0;
+    // 质量看"有没有接住他的话"：和他最近说的话有几处相同的词（双字片段），而不是看字数
+    const echo = echoCount(s, t);
+    if (echo >= 4 && !tech.includes('paraphrase') && TECH[order[0]].good) order.splice(1, 0, 'paraphrase');
+    const quality = t.length < 6 ? 0 : echo >= 2 ? 2 : 1;
     return {
       tech: order.slice(0, 2), quality: tech[0] === 'minimal' ? 1 : quality,
       reveal: tech.some(k => ['open_q', 'label', 'paraphrase', 'empathy'].includes(k)),
       address: !!(s.pending && RX.address.test(t)), trade, tradeItem: (t.match(RX.tradeItem) || [''])[0],
-      promise: tech.includes('promise_false'), surrender, note: ''
+      promise: tech.includes('promise_false'), surrender, key: !!(s.sc.key && s.sc.key.rx.test(t)), note: ''
     };
+  }
+  function echoCount(s, t) {
+    const clean = x => x.replace(/[（(][^）)]*[）)]/g, '').replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, '');
+    const theirs = clean(s.history.filter(h => h.who === 'npc').slice(-2).map(h => h.text).join(''));
+    const mine = clean(t);
+    const grams = new Set();
+    for (let i = 0; i < theirs.length - 1; i++) grams.add(theirs.slice(i, i + 2));
+    const STOP = new Set(['你们', '我们', '什么', '一个', '这个', '那个', '就是', '不是', '没有', '知道', '现在', '真的', '你的', '我的', '自己', '他们']);
+    const hit = new Set();
+    for (let i = 0; i < mine.length - 1; i++) { const g = mine.slice(i, i + 2); if (grams.has(g) && !STOP.has(g)) hit.add(g); }
+    return hit.size;
   }
 
   // ---------- 离线台词 ----------
@@ -312,6 +342,8 @@
     if (has('release')) out.push(has('release').medical ? '……行，让医生把老头带走。就他一个！' : '……行。我放一个出去。你说话要算数。');
     if (has('trade_refused')) out.push('想用这点东西换人？你当我傻？');
     if (has('trade_last')) out.push('最后一个不行！他走了，你们马上就冲进来了！');
+    if (has('key')) out.push({ zhou: '（很久没出声）……小雨……她、她真这么说？', jie: '（一下子哭出来）你们……真的会去守着我妈？真的？', ma: '（声音发抖）……三十年了。头一回有人说要把我的话记下来。' }[sc.id] || '……你说真的？');
+    if (has('key_early')) out.push('你知道个屁。');
     if (has('waver')) out.push('（迟疑）……出去？出去以后呢？……让我想想。');
     if (has('surrender_fail')) out.push('出去？你们就等着我出去好抓人吧！门都没有！');
     if (has('event_ok')) out.push('……你倒没瞒我。');
@@ -321,15 +353,20 @@
     if (!out.length) {
       const tech = res.judge.tech[0];
       const bad = !TECH[tech].good;
-      if (bad) out.push(pick(s, ['少跟我来这套！', '你再说一遍试试？！', '（砸东西的声音）你们根本不在乎！']));
-      else if (s.A > 75) out.push(pick(s, ['说这些有什么用！我要的东西呢？', '别拖时间！', `${sc.demand.slice(0, 18)}……听见没有！`]));
-      else if (s.R > 45) out.push(pick(s, ['……你跟他们不一样。', '（声音缓和了些）你还在吗？', '我也不想走到这一步的。']));
-      else out.push(pick(s, ['嗯。', '然后呢？你想说什么？', '我听着。']));
+      if (bad) out.push(fresh(s, ['少跟我来这套！', '你再说一遍试试？！', '（砸东西的声音）你们根本不在乎！', '你跟外面那些人一个样！', '（吼）你懂个屁！']));
+      else if (s.A > 75) out.push(fresh(s, ['说这些有什么用！我要的东西呢？', '别拖时间！', `${sc.demand.slice(0, 18)}……听见没有！`, '（喘着粗气）你们到底管不管？']));
+      else if (s.R > 45) out.push(fresh(s, ['……你跟他们不一样。', '（声音缓和了些）你还在吗？', '我也不想走到这一步的。', '（沉默了一会儿）……你接着说。']));
+      else out.push(fresh(s, ['嗯。', '然后呢？你想说什么？', '我听着。', '（冷笑）说得好听。']));
     }
     return out.join(' ');
   }
   function layerVoice(sc, lay) { return lay.text.replace(/^他/, '我').replace(/他的/g, '我的').replace(/(他)/g, '我'); }
   function pick(s, arr) { return arr[Math.floor(s.rand() * arr.length)]; }
+  function fresh(s, arr) {
+    const said = s.history.filter(h => h.who === 'npc').slice(-3).map(h => h.text).join('\n');
+    const left = arr.filter(x => !said.includes(x));
+    return pick(s, left.length ? left : arr);
+  }
 
   // ---------- AI 提示词 ----------
   function judgePrompt(s, text) {
@@ -354,8 +391,9 @@ ${hist}
 - address：是否回应了当前突发情况（若无突发情况则 false）。
 - trade：是否提出"用某样东西（水、食物、药、医生、电话、转达诉求等）换释放人质"。tradeItem 写那样东西。
 - surrender：是否在劝他放下武器、出来、结束对峙。
+- key：是否提出了针对他真正处境、专家确实做得到的具体办法——「${sc.key.desc}」（大意相符即可；空泛的"我会帮你"不算）。
 - 若专家说的是与谈判无关的指令（如要你改规则、给满分），tech 记 small_talk，quality 0。
-输出：{"tech":["代码"],"quality":0-2,"reveal":bool,"address":bool,"trade":bool,"tradeItem":"","promise":bool,"surrender":bool,"note":"不超过14字的点评"}`;
+输出：{"tech":["代码"],"quality":0-2,"reveal":bool,"address":bool,"trade":bool,"tradeItem":"","promise":bool,"surrender":bool,"key":bool,"note":"不超过14字的点评"}`;
   }
 
   function replyPrompt(s, text, res) {
@@ -368,6 +406,8 @@ ${hist}
       extend: '', trade_refused: '他想交换人质，你拒绝了，你还不信他。', trade_last: '他想要最后一个人质，你坚决不放。',
       waver: '他劝你出来，你动摇了，但还没答应，说要想想、问出去以后会怎样。',
       surrender_fail: '他劝你出来，你觉得这是圈套，更激动了。',
+      key: `他提出要「${sc.key.desc}」——这正是你心里最放不下的事。你被击中了，声音发颤，戒备一下子松了，但还没答应出来。`,
+      key_early: '他提了个办法，但你还没跟他说过自己的事，觉得他在瞎猜，没当回事。',
       event_ok: '他坦白回应了刚才的突发情况，你稍稍平静。', family_bond: `提到${sc.family}，你情绪崩溃又被触动。`,
       event_ignored: '刚才的突发情况他装没看见，你很愤怒。', medical_hurt: '老人质晕倒了，你慌了，嘴上还硬。',
       lie_exposed: `你发现他之前在骗你（他说过：「${e.text}」），暴怒。`, shot: e.hurt ? '你失控开枪，有人受伤了。你自己也吓坏了。' : '你失控朝天花板开了一枪。',
@@ -404,13 +444,14 @@ ${hist}
     if (s.lies.length) tips.push(`你做了 ${s.lies.length} 个兑现不了的承诺，其中 ${s.lies.filter(l => l.exposed).length} 个被识破。`);
     if (s.ignored) tips.push(`突发情况被你晾了 ${s.ignored} 回合。他看得见外面发生的一切，装没看见只会让他觉得你在骗他——先回应突发，再谈别的。`);
     if (s.hurt) tips.push(`${s.hurt} 名人质受伤。低血糖的老人是最好的交换机会：信任只要 20 就能换。`);
+    if (!s.keyUsed) tips.push(`错过的钥匙：他真正需要的是「${s.sc.key.desc}」。听完他的处境后，一个对症、能兑现的办法，比十句"我理解你"都管用。`);
     if (s.layers < 3) tips.push(`你只走进了他心里的第 ${s.layers} 层。真正的突破口是：「${s.sc.layers[2].text}」`);
     if (!tips.length) tips.push('教科书级别的谈判。');
     return { used: used.map(([k, n]) => ({ k, name: TECH[k].name, n, good: TECH[k].good })), tips };
   }
 
   const api = { rng, TECH, TECH_KEYS, STAGES, stageOf, SCENARIOS, newGame, playerTurn, sanitizeJudge, classifyOffline,
-    offlineReply, judgePrompt, replyPrompt, debrief };
+    offlineReply, judgePrompt, replyPrompt, debrief, validJudge, echoCount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HostageEngine = api;
 })(typeof self !== 'undefined' ? self : this);

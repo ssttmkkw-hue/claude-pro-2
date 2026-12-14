@@ -13,6 +13,7 @@ const GOOD = [
   '我让人送水和吃的进去，你先让一位人质出来，行吗？',
   '听起来你心里最怕的，是家里人怎么看你。能跟我说说他们吗？',
   '你刚才说的那些，我都记着。你想要的是有人承认你受了委屈，对吗？',
+  '我说实话：我现在就让民警去守着你妈妈，催收的那伙人我们立案查；你女儿小雨那边我让她跟你说句话；你说的那笔钱我们重新调查、把你的证词录下来。',
   '我理解你。那位老人低血糖了，我让医生送药和糖进去，你让医生把他带出来，好吗？',
   '我在这儿，不着急，慢慢说。你最在乎的人，现在最需要的是什么？',
   '你是个在乎家人的人，我听得出来。把东西放下，走出来，我在门口等你，我们一起面对。',
@@ -36,6 +37,7 @@ const BAD = ['你冷静点！马上放下武器！', '你这是犯罪你知道�
       const st = await p.evaluate(() => { const s = window.__hos.s, tl = s.timeline[s.timeline.length - 1] || {}; return `R${s.R} A${s.A} L${s.layers} rel${s.released} ${(tl.tech || []).join('+')} [${(tl.events || []).join(',')}]`; });
       console.log(label, i + 1, t.slice(0, 14).padEnd(14, '　'), st);
       if (label === 'good-zhou' && i === 6) await p.screenshot({ path: out + '/hos-mid.png' });
+      if (label === 'good-zhou' && i === 10) await p.screenshot({ path: out + '/hos-key.png' });
     }
     await p.waitForTimeout(1200);
     const en = await p.evaluate(() => window.__hos.s.ending);

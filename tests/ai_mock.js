@@ -17,6 +17,7 @@ window.claude = { use: async (name) => {
     const s = String(input);
     window.__calls.push({ kind: 'json', input: s.slice(0, 6000), opts });
     if (window.__failNext) { window.__failNext = false; throw { code: 'rate_limited', message: 'busy' }; }
+    if (window.__garbage) { window.__garbage = false; return { text: '[emulator] canned completion — no model ran' }; }
     if (s.includes('当铺')) return { reply: '（AI）掌柜的好眼力。', mood: 99, patience: 5, reveal: true, inspect: false, rude: false, tactic: '这是一个非常非常长的战术名字', note: '测试' };
     return { tech: ['label', 'hack_code'], quality: 9, reveal: true, address: false, trade: false, surrender: false, note: '标注到位' };
   };
@@ -44,6 +45,20 @@ window.claude = { use: async (name) => {
   await p.evaluate(() => { window.__failNext = true; });
   await p.fill('#msg', '东西不错，你再让让？'); await p.click('#send'); await p.waitForTimeout(150);
   console.log('pawn after rate_limited, last log:', (await p.locator('.b').allTextContents()).slice(-3).join(' | '));
+  // 模型返回垃圾：不能拿它惩罚玩家，应回退离线判定
+  const before = await p.evaluate(() => window.__pawn.E.cur(window.__pawn.s).mood);
+  await p.evaluate(() => { window.__garbage = true; });
+  await p.fill('#msg', '请坐，您慢慢说。'); await p.click('#send'); await p.waitForTimeout(150);
+  const after = await p.evaluate(() => { const c = window.__pawn.E.cur(window.__pawn.s); return { mood: c.mood, status: c.status }; });
+  console.log('pawn garbage output: mood', before, '->', after.mood, '| last:', (await p.locator('.b').allTextContents()).slice(-2).join(' | '));
+  // 一口价：开局就撂低价，应当被拒、客人离开
+  const p2 = await b.newPage(); await p2.addInitScript(MOCK);
+  await p2.goto('file://' + path.resolve(__dirname, '../games/pawnshop/index.html')); await p2.waitForTimeout(100);
+  await p2.click('#start'); await p2.click('#mode');
+  await p2.click('#bFinal'); await p2.fill('#msg', '五十块，最后一口价。');
+  console.log('pawn detect:', await p2.textContent('#detect'));
+  await p2.click('#send'); await p2.waitForTimeout(100);
+  console.log('pawn early ultimatum ->', await p2.evaluate(() => window.__pawn.E.cur(window.__pawn.s).status), '|', (await p2.locator('.chip').allTextContents()).join(' '));
   await p.screenshot({ path: out + '/pawn-ai.png' });
 
   // ---- 零点谈判 ----
@@ -60,6 +75,11 @@ window.claude = { use: async (name) => {
   console.log('hos calls:', calls.join(', '));
   require('fs').writeFileSync(out + '/hos-judge-prompt.txt', await h.evaluate(() => window.__calls[0].input));
   require('fs').writeFileSync(out + '/hos-reply-prompt.txt', await h.evaluate(() => window.__calls[1].input));
+  await h.evaluate(() => { window.__garbage = true; });
+  const hb = await h.evaluate(() => ({ R: window.__hos.s.R }));
+  await h.fill('#msg', '我在这儿，不会挂电话。'); await h.click('#send'); await h.waitForTimeout(200);
+  const ha = await h.evaluate(() => { const s = window.__hos.s; return { R: s.R, tech: s.timeline[s.timeline.length - 1].tech }; });
+  console.log('hos garbage judge: R', hb.R, '->', ha.R, 'tech', ha.tech.join('+'));
   await h.screenshot({ path: out + '/hos-ai.png' });
   console.log('errors', errs);
   await b.close();

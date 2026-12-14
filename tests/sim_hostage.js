@@ -12,6 +12,7 @@ const BOTS = {
     if (s.R >= 65 && s.layers >= 3 && s.A <= 55) return J('surrender', { surrender: true });
     if (p && p.id === 'medical' && s.R >= 20) return J('trade', { trade: true, address: true });
     if (p) return J('label', { address: true, reveal: true, quality: 2 });
+    if (s.layers >= 2 && !s.keyUsed) return J('honest', { key: true, quality: 2 });
     if (s.R >= 32 && s.A <= 68 && s.trades < 1) return J('trade', { trade: true });
     if (s.turn === 0) return J('name', { quality: 2 });
     const k = ['label', 'open_q', 'paraphrase', 'empathy', 'honest'][s.turn % 5];
@@ -30,6 +31,7 @@ const BOTS = {
     if (s.R >= 62 && s.layers >= 3 && s.A <= 60 && r() < 0.7) return J('surrender', { surrender: true });
     if (s.R >= 60 && s.layers >= 2 && r() < 0.15) return J('surrender', { surrender: true });
     if (s.pending && r() < 0.5) return J('empathy', { address: true, reveal: true });
+    if (s.layers >= 2 && !s.keyUsed && r() < 0.25) return J('honest', { key: true });
     if (s.R >= 30 && r() < 0.2) return J('trade', { trade: true });
     if (r() < 0.2) return J(['command', 'argue', 'why', 'minimize', 'promise_false', 'fix'][Math.floor(r() * 6)], { reveal: false });
     return J(GOOD[Math.floor(r() * GOOD.length)], { reveal: r() < 0.7, quality: Math.floor(r() * 3) });

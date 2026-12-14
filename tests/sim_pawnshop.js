@@ -45,6 +45,31 @@ const BOTS = {
     if (c.lastCounter && c.lastCounter <= mid(c) * 0.6) return { action: 'accept' };
     return { action: 'say', offer: Math.round(mid(c) * (0.3 + 0.06 * c.round)), judge: plain };
   },
+  // 赌一口价：寒暄一句就撂"最后一口价"（估价六成）
+  ultimatum: (s, c) => {
+    if (c.round === 0) return { action: 'say', offer: null, judge: polite };
+    return { action: 'say', offer: Math.round(mid(c) * 0.6), judge: plain, final: true };
+  },
+  // 收尾一口价：照常砍两三轮，再在上次报价上加一成撂一口价
+  closer: (s, c) => {
+    const k = c.t.secret.kind;
+    if (c.revealed && (k === 'stolen' || k === 'fake')) return { action: 'dismiss' };
+    if (c.round === 0) return { action: 'say', offer: null, judge: { ...ask, inspect: true } };
+    if (c.haggles >= 3) return { action: 'say', offer: Math.round(c._offer * 1.1), judge: plain, final: true };
+    return { action: 'say', offer: Math.round(mid(c) * (0.42 + 0.07 * c.haggles)), judge: plain };
+  },
+  // 会看破绽：先像高手一样待客验货，砍价时一旦看到对方犹豫，就在原价上加一点撂一口价
+  reader: (s, c) => {
+    const k = c.t.secret.kind;
+    if (c.revealed && (k === 'stolen' || k === 'fake')) return { action: 'dismiss' };
+    if (c.round === 0) return { action: 'say', offer: null, judge: { mood: 1, patience: 1, tactic: '待客' } };
+    if (c.round === 1) return { action: 'say', offer: null, judge: { ...ask, inspect: true } };
+    const last = c._last && c._last.events.find(e => e.k === 'counter');
+    if (last && last.close) return { action: 'say', offer: Math.round(c._offer * 1.05), judge: polite, final: true };
+    if (c.lastCounter && c.lastCounter <= mid(c) * 0.62) return { action: 'accept' };
+    const o = Math.round(mid(c) * (0.4 + 0.07 * (c.round - 2)));
+    return { action: 'say', offer: o, judge: polite };
+  },
 };
 
 function play(bot, seed) {
@@ -56,7 +81,7 @@ function play(bot, seed) {
     const a = BOTS[bot](s, c);
     if (a.action === 'accept') { const r = E.acceptCounter(s); if (!r) E.playerTurn(s, '', Math.round(mid(c) * 0.5), plain); else if (r.decision.type === 'nocash') E.dismiss(s); }
     else if (a.action === 'dismiss') E.dismiss(s);
-    else E.playerTurn(s, '', a.offer == null ? null : Math.min(a.offer, s.cash), a.judge);
+    else { const o = a.offer == null ? null : Math.min(a.offer, s.cash); c._offer = o; c._last = E.playerTurn(s, '', o, a.judge, a.final); }
   }
   return s;
 }

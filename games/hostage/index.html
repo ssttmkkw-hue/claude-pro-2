@@ -47,6 +47,7 @@ button{cursor:pointer}
 .doors{display:flex;flex-direction:column;gap:6px}
 .door{font-size:14px;border:1px dashed #33476e;border-radius:6px;padding:8px 10px;color:var(--mute)}
 .door.open{border:1px solid var(--amber);color:var(--ink);background:rgba(255,197,107,.07)}
+.door.hint{border-style:solid;border-color:#3a5a95;color:#bcd0f5}
 .door b{color:var(--amber);font-weight:600;margin-inline-end:6px}
 .lbl{font-size:13px;color:var(--mute);margin:0 0 4px}
 .call{display:flex;flex-direction:column;min-height:0}
@@ -135,6 +136,7 @@ details.book .bad b{color:#ffb3aa}
       <li><b>交换</b>：信任够了，可以用水、食物、药、一通电话换一名人质。</li>
       <li><b>突发</b>会打乱节奏，别装没看见。零点特警强攻；放出人质能多争取 15 分钟。</li>
       <li>只有走上阶梯顶端，劝他出来才会成功。空头承诺会被识破。</li>
+      <li>每个案子都有一把<b>钥匙</b>：听懂他的处境后，提出一件真正对症、你也确实做得到的事。</li>
     </ul>
     <p class="lbl">选择案件</p>
     <div class="pick" id="pick"></div>
@@ -227,9 +229,14 @@ function render() {
   sc.layers.forEach((L, i) => {
     const d = document.createElement('div'); d.className = 'door' + (i < s.layers ? ' open' : '');
     const b = document.createElement('b'); b.textContent = ['第一道', '第二道', '第三道'][i]; d.append(b);
-    d.append(i < s.layers ? L.text : (i === s.layers ? '锁着。' + (s.R < L.gate ? '他还不够信任你。' : '试着问问他的处境和感受。') : '锁着。'));
+    d.append(i < s.layers ? L.text : (i === s.layers ? '锁着。' + (s.R < L.gate ? '他还不够信任你。' : s.A > 85 - s.layers * 8 ? '他还太激动，先让他平静下来。' : '试着问问他的处境和感受。') : '锁着。'));
     $('doors').append(d);
   });
+  if (s.layers >= 2 && !s.keyUsed && !s.over) {
+    const h = document.createElement('div'); h.className = 'door hint';
+    h.textContent = '他已经说出了自己的处境。有没有一件你真能做到、又正好对着他心事的事？';
+    $('doors').append(h);
+  }
   const p = $('pending');
   if (s.pending) { p.hidden = false; p.textContent = '突发：' + s.pending.text + ' 回应它。'; } else p.hidden = true;
   $('send').disabled = busy || s.over;
@@ -262,6 +269,8 @@ function techChips(res, before) {
     if (e.k === 'event') out.push(['down', '突发事件 情绪上升']);
     if (e.k === 'event_ok') out.push(['up', '回应了突发']);
     if (e.k === 'lie_exposed') out.push(['down', '谎言被识破 信任-20']);
+    if (e.k === 'key') out.push(['key', '对症下药']);
+    if (e.k === 'key_early') out.push(['', '他还没说过自己的事，这招落空了']);
   }
   chips(out);
 }
@@ -276,6 +285,7 @@ function eventNotes(res) {
     if (e.k === 'medical_hurt') note('alert', '老人质晕倒了，情况危急。');
     if (e.k === 'command_soft') note('sys', '指挥部看到了进展，同意继续谈。');
     if (e.k === 'waver') note('sys', '他动摇了。再给他一点理由。');
+    if (e.k === 'key') note('win', `钥匙：${e.name}。你说中了他心里最放不下的事。`);
   }
 }
 
@@ -289,10 +299,13 @@ async function send() {
   bubble('me', text);
   let judge = null;
   if (ai && useAI) {
-    try { judge = await ai.json(E.judgePrompt(s, text), { modelTier: 'quick' }); aiFails = 0; }
-    catch (e) { aiErr(e); }
+    try {
+      judge = await ai.json(E.judgePrompt(s, text), { modelTier: 'quick' });
+      if (!E.validJudge(judge)) { judge = null; throw { code: 'bad_output' }; }
+      aiFails = 0;
+    } catch (e) { aiErr(e); }
   }
-  if (!judge || typeof judge !== 'object') judge = E.classifyOffline(s, text);
+  if (!judge) judge = E.classifyOffline(s, text);
   const before = { R: s.R, A: s.A };
   const res = E.playerTurn(s, text, judge);
   techChips(res, before);
@@ -315,6 +328,7 @@ function aiErr(e) {
   if (e && e.code === 'not_granted') { ai = null; useAI = false; renderMode(); note('sys', '没有授权 AI，改用离线模式。'); }
   else if (e && e.code === 'rate_limited') note('sys', 'AI 有点忙，这一句按离线规则处理。');
   else if (++aiFails >= 2) { useAI = false; renderMode(); note('sys', 'AI 连续出错，已切到离线模式，可点右上角切回。'); }
+  else note('sys', 'AI 这句没判好，先按离线规则处理。');
 }
 
 function chart(svg) {

@@ -71,6 +71,7 @@ textarea{flex:1;resize:none;height:64px;background:#120d0a;border:1px solid #4a3
 .send:disabled,.acts button:disabled{opacity:.45;cursor:default}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 .acts button{background:transparent;border:1px solid #6b4a30;border-radius:8px;padding:8px 14px;min-height:44px;color:var(--ink)}
+.acts button.final[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#ffe7b0}
 .acts button.take{border-color:var(--gold);color:var(--gold);font-weight:600}
 .hint{font-size:13px;color:var(--mute)}
 .detect{font-size:13px;color:var(--gold);min-height:18px}
@@ -127,6 +128,7 @@ textarea{flex:1;resize:none;height:64px;background:#120d0a;border:1px solid #4a3
       <div class="detect" id="detect"></div>
       <div class="acts">
         <button id="bInspect" type="button">细看验货</button>
+        <button id="bFinal" class="final" type="button" aria-pressed="false" title="够他的底线就成交，不够他就走">最后一口价</button>
         <button id="bTake" class="take" type="button" disabled>接受对方开价</button>
         <button id="bBye" type="button">送客</button>
       </div>
@@ -143,6 +145,7 @@ textarea{flex:1;resize:none;height:64px;background:#120d0a;border:1px solid #4a3
       <li><b>香是耐心</b>：每说一句烧一截，烧完客人就走。来回报价才会让他松口，光闲聊让不了几个钱。</li>
       <li><b>心事是钥匙</b>：问到点子上、让他信任你，他才会说出秘密——可能是急用钱，可能是赃物，可能是假货。</li>
       <li><b>验货</b>要客人多等一截香，但能识破仿品、看清真价。</li>
+      <li><b>察言观色</b>：报价接近他心里的数，他会犹豫——但老江湖也会装。<b>最后一口价</b>是收尾的杀招：够他的底线就成交，不够他当场走人；一上来就用，只会显得你霸道。</li>
       <li><b>名声</b>：厚道会让后面的客人更好说话；趁火打劫来钱快，但街坊都看着。</li>
     </ul>
     <p>打烊时 <b>利润 + 名声×20 ≥ 250</b> 才交得上房租。</p>
@@ -246,7 +249,7 @@ function render() {
   sec.textContent = c.revealed ? '心事：' + c.t.secret.text : '心事：看不透。多问几句，让他信任你。';
   sec.className = 'secret' + (c.revealed ? ' known' : '');
   const talking = c.status === 'talking';
-  $('send').disabled = busy || !talking; $('bInspect').disabled = busy || !talking || c.inspected; $('bBye').disabled = busy || !talking;
+  $('send').disabled = busy || !talking; $('bInspect').disabled = busy || !talking || c.inspected; $('bFinal').disabled = busy || !talking; $('bBye').disabled = busy || !talking;
   const tk = $('bTake'); tk.disabled = busy || !talking || !c.lastCounter; tk.textContent = c.lastCounter ? `接受开价 ${c.lastCounter} 块` : '接受对方开价';
   renderSugg(c);
 }
@@ -255,14 +258,15 @@ function renderSugg(c) {
   if (c.status !== 'talking') return;
   const mid = Math.round((c.estimate[0] + c.estimate[1]) / 2 * 0.5 / 5) * 5;
   const list = c.round === 0 ? ['请坐，先喝杯热茶，慢慢说。', `这${c.t.item.name.slice(-2)}是从哪儿得来的？`, '深夜来当东西，可是遇到什么难处了？']
+    : c.haggles >= 2 && c.lastCounter ? [`${Math.round((c.lastCounter * 0.85) / 5) * 5} 块，最后一口价，不当就请回。`, '东西是好东西，可这价钱……您再让让。', '您说实话，为什么急着出手？']
     : [`我最多出 ${mid} 块。`, '东西是好东西，可这价钱……您再让让。', '您说实话，为什么急着出手？'];
   list.forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { $('msg').value = t; $('msg').focus(); detect(); }; box.append(b); });
 }
-function bubble(who, text, offer) {
+function bubble(who, text, offer, final) {
   const d = document.createElement('div'); d.className = 'b ' + who;
   if (who === 'npc') { const n = document.createElement('span'); n.className = 'n'; n.textContent = E.cur(s).t.name; d.append(n); }
   d.append(document.createTextNode(text));
-  if (offer != null && who === 'me') { const o = document.createElement('span'); o.className = 'o'; o.textContent = `出价 ${offer}`; d.append(o); }
+  if (offer != null && who === 'me') { const o = document.createElement('span'); o.className = 'o'; o.textContent = (final ? '一口价 ' : '出价 ') + offer; d.append(o); }
   $('log').append(d); scroll();
 }
 function chips(list) {
@@ -283,6 +287,8 @@ function eventChips(res) {
   for (const e of res.events) {
     if (e.k === 'mood') out.push([e.d > 0 ? 'up' : 'down', `心情${e.d > 0 ? '+' : ''}${e.d}${e.note ? '·' + e.note : ''}`]);
     if (e.k === 'counter') out.push(['', `还价 ${e.price}`]);
+    if (e.k === 'counter' && e.close) out.push(['key', '他犹豫了']);
+    if (e.k === 'leave' && e.why === 'final') out.push(['down', '一口价没过他的线']);
     if (e.k === 'insult') out.push(['down', '压价太狠，被冒犯了']);
     if (e.k === 'reveal') out.push(['key', '心事揭开']);
     if (e.k === 'guarded') out.push(['', '他还有所保留，需要更多信任']);
@@ -297,8 +303,11 @@ function eventChips(res) {
 function detect() {
   const p = $('price').value, t = $('msg').value;
   const o = p ? +p : E.parseOffer(t);
-  $('detect').textContent = o != null ? `将按 ${o} 块报价${p ? '' : '（从你的话里识别；如果不是报价，可在报价框写 0 再清空）'}` : '';
+  const fin = finalOn() || E.isFinal(t);
+  $('detect').textContent = o != null ? `将按 ${o} 块${fin ? '撂下最后一口价——够他的底线就成交，不够他当场走人' : '报价'}${p ? '' : '（从你的话里识别；如果不是报价，可在报价框写 0 再清空）'}` : (fin ? '最后一口价要带上一个数。' : '');
 }
+const finalOn = () => $('bFinal').getAttribute('aria-pressed') === 'true';
+$('bFinal').onclick = () => { $('bFinal').setAttribute('aria-pressed', finalOn() ? 'false' : 'true'); detect(); };
 $('msg').addEventListener('input', detect); $('price').addEventListener('input', detect);
 $('msg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 $('send').onclick = () => send();
@@ -322,27 +331,30 @@ async function send(forced, inspect) {
   if (offer === 0) offer = null;
   if (!text && offer == null) return;
   const said = text || `我出 ${offer} 块。`;
-  if (!forced) { $('msg').value = ''; $('price').value = ''; detect(); }
+  const final = offer != null && !forced && (finalOn() || E.isFinal(text));
+  if (!forced) { $('msg').value = ''; $('price').value = ''; $('bFinal').setAttribute('aria-pressed', 'false'); detect(); }
   busy = true; render();
-  bubble('me', said, offer);
-  const decision = E.preview(s, offer);
+  bubble('me', said, offer, final);
+  const decision = E.preview(s, offer, final);
   let judge = null, reply = '';
   if (ai && useAI) {
     typing(true);
     try {
       const out = await ai.json(E.buildPrompt(s, said, offer, decision), { modelTier: 'default' });
-      if (out && typeof out === 'object') { judge = out; reply = String(out.reply || '').trim(); aiFails = 0; }
+      if (!E.validJudge(out)) throw { code: 'bad_output' };
+      judge = out; reply = String(out.reply).trim(); aiFails = 0;
     } catch (e) {
       if (e && e.code === 'not_granted') { ai = null; useAI = false; renderMode(); sys('没有授权 AI，改用离线模式。'); }
       else if (e && e.code === 'rate_limited') sys('AI 有点忙，这一句先按离线规则处理。');
       else if (++aiFails >= 2) { useAI = false; renderMode(); sys('AI 连续出错，已切到离线模式，可随时点右上角切回。'); }
+      else sys('AI 这句没答好，先按离线规则处理。');
     }
     typing(false);
   }
   const offlineJ = E.classifyOffline(s, said);
   if (!judge) judge = offlineJ;
   if (inspect) judge.inspect = true;
-  const res = E.playerTurn(s, said, offer, judge);
+  const res = E.playerTurn(s, said, offer, judge, final);
   if (!reply || res.decision.type !== decision.type || res.events.some(e => e.k === 'inspect')) {
     const off = E.offlineReply(s, res);
     reply = reply && res.decision.type === decision.type ? reply + ' ' + off : off;

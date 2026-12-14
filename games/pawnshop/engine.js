@@ -14,6 +14,7 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
+  const hash = (...xs) => { let h = 2166136261; for (const ch of xs.join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const r5 = v => Math.max(5, Math.round(v / 5) * 5);
   const r10 = v => Math.max(10, Math.round(v / 10) * 10);
@@ -32,7 +33,7 @@
     { id: 'jin', name: '金福来', title: '油滑商人', look: { robe: '#7a4a1f', hat: 'bowler', age: 'mid' },
       persona: '四十来岁的商人，金牙，油嘴滑舌，爱吹牛，开口必称"别家出价更高"。被戳穿会尴尬地哈哈一笑，转而老实一些。',
       item: { name: '瑞士金壳怀表', desc: '十八K金壳，表盘珐琅彩，机芯刻有洋文编号，走时准。', value: 320 },
-      patience: 7, desperation: 0.6, askMult: 2.0,
+      shrewd: true, patience: 7, desperation: 0.6, askMult: 2.0,
       secret: { kind: 'bluff', gate: -3, text: '根本没有别家出价，宝丰当铺其实只肯出一百八，他是来碰运气的。',
         say: '嘿嘿……掌柜的眼毒。实话说吧，宝丰只肯出一百八，我是来碰碰运气的。', deflect: '宝丰的老钱跟我拍胸脯出的价，那还有假？',
         hint: '追问"别家"是哪家、出了多少、为何不去那里当' },
@@ -56,7 +57,7 @@
     { id: 'zhao', name: '赵三爷', title: '古董贩子', look: { robe: '#2f4a3a', hat: 'skull', age: 'old' },
       persona: '五十岁的古玩贩子，见多识广，满口行话，讲故事绘声绘色，咬定东西是真的。被验出假货会恼羞成怒，或干脆赔笑贱卖。',
       item: { name: '宣德铜炉', desc: '鎏金铜炉，底款"大明宣德年制"，包浆厚重，传说出自前清王府。', value: 420, trueValue: 45 },
-      patience: 6, desperation: 0.7, askMult: 1.5,
+      shrewd: true, patience: 6, desperation: 0.7, askMult: 1.5,
       secret: { kind: 'fake', knows: true, gate: 2, text: '这是苏州仿造的新货，包浆是用茶水和烟熏做旧的。',
         say: '（压低声音）行家面前不说假话……苏州仿的新货，包浆是茶水烟熏做出来的。您要，就按新货的价拿走。', deflect: '王府里流出来的，这还能有错？您是行家，您自己看嘛。',
         hint: '验货；或追问款识、出处、王府是哪一家' },
@@ -80,7 +81,7 @@
     { id: 'chen', name: '陈副官', title: '军阀副官', look: { robe: '#44503a', hat: 'cap_mil', age: 'mid' },
       persona: '三十五岁的军官，傲慢、说话带命令口气，动不动拍桌子吓人；其实心虚。若掌柜不卑不亢，他会收敛。',
       item: { name: '西洋油画', desc: '镀金画框的风景油画，右下角签名"Corot"，画布背面贴着督军府的标签。', value: 380 },
-      patience: 5, desperation: 0.45, askMult: 1.5,
+      shrewd: true, patience: 5, desperation: 0.45, askMult: 1.5,
       secret: { kind: 'stolen', gate: 1, text: '画是从督军府库房里偷拿出来的，督军发现了一定会追查。',
         say: '（压低嗓子）……画是从督军府库房里拿出来的。你他娘的别往外说！', deflect: '少打听！老子的东西，来路正得很！',
         hint: '问画的来历、背面的督军府标签' },
@@ -96,7 +97,7 @@
     { id: 'du', name: '杜若薇', title: '女学生', look: { robe: '#2e3f6b', hat: 'bob', age: 'young' },
       persona: '二十岁的教会女校学生，短发，倔强，伶牙俐齿，讲道理也会顶嘴；讨厌被当小孩糊弄，欣赏讲理守信的人。',
       item: { name: '钻石胸针', desc: '铂金镶一克拉老矿钻，四周碎钻环绕，背面刻着"To R. 1931"。', value: 360 },
-      patience: 6, desperation: 0.55, askMult: 1.6,
+      shrewd: true, patience: 6, desperation: 0.55, askMult: 1.6,
       secret: { kind: 'desperate', gate: 1, text: '家里逼她嫁给督办的儿子，她要买船票去香港读书，船后天一早就开。',
         say: '（咬了咬嘴唇）家里逼我嫁给督办的儿子。我要买船票去香港念书——船后天一早就开。', deflect: '这跟您收不收胸针有关系吗？',
         hint: '问她为什么当这枚胸针、要钱做什么' },
@@ -175,14 +176,17 @@
   }
 
   // 预判一个报价的结果（不改状态）
-  function preview(s, offer) {
+  // final=true 表示"最后一口价"：够他的底线就成交，不够他就走，没有还价
+  function preview(s, offer, final) {
     const c = cur(s);
     if (!c || c.status !== 'talking') return { type: 'none' };
     if (offer == null) return { type: 'none' };
     if (offer > s.cash) return { type: 'nocash', price: offer };
     const T = target(c, 1);
-    if (offer >= T) return { type: 'accept', price: Math.round(offer) };
+    if (offer >= T) return { type: 'accept', price: Math.round(offer), final: !!final };
     const f = effFloor(c);
+    // 一口价要过的线：底线与此刻心理价位的中点。来回砍得越久，这条线越接近底线；一上来就撂一口价，他只觉得你霸道
+    if (final) return offer >= f + (T - f) * 0.5 ? { type: 'accept', price: Math.round(offer), final: true } : { type: 'leave', why: 'final' };
     if (offer < f * 0.5) {
       const p = c.patience - 2;
       return p <= 0 ? { type: 'leave', why: 'insult' } : { type: 'insult', price: c.lastCounter || c.ask };
@@ -194,7 +198,16 @@
     if (c.lastCounter) counter = Math.min(counter, c.lastCounter);
     counter = Math.max(r5(counter), r5(f));
     if (counter <= offer) return { type: 'accept', price: Math.round(offer) };
-    return { type: 'counter', price: counter };
+    // 破绽：报价离他此刻心里的数只差一成以内，他会犹豫——会看的人能读出来
+    // 老江湖会假装犹豫，诱你加价（确定性伪随机：同一局面两次预判结果一致）
+    const fake = c.t.shrewd && hash(s.seed, c.id, c.haggles) < 0.4;
+    return { type: 'counter', price: counter, close: offer >= T * 0.9 || fake };
+  }
+
+  // AI 的回答是否可用（不可用就整句回退到离线规则，不能拿坏数据惩罚玩家）
+  function validJudge(o) {
+    return !!o && typeof o === 'object' && typeof o.reply === 'string' && o.reply.trim().length > 0 &&
+      o.reply.length < 400 && Number.isFinite(Number(o.mood));
   }
 
   // judge: { mood:-2..2, patience:-1..1, reveal:bool, inspect:bool, tactic:string, rude:bool, note:string }
@@ -209,7 +222,7 @@
   }
 
   // 一回合：玩家说一句（可附报价）。返回事件列表，交给 UI/AI 叙述。
-  function playerTurn(s, text, offer, judgeRaw) {
+  function playerTurn(s, text, offer, judgeRaw, final) {
     const c = cur(s);
     if (!c || c.status !== 'talking') return { events: [], decision: { type: 'none' } };
     const j = sanitizeJudge(judgeRaw);
@@ -217,7 +230,8 @@
     c.round++;
     c.history.push({ who: 'me', text, offer });
 
-    const decision = preview(s, offer);
+    const decision = preview(s, offer, final && offer != null);
+    if (decision.final) c.finals = (c.finals || 0) + 1;
     if (offer != null) c.haggles++; else c.chats++;
 
     // 话术效果：同一招连用，效果递减
@@ -249,15 +263,16 @@
       c.patience -= 1;
       ev.push({ k: 'insult' });
     }
-    if (decision.type === 'counter') { c.lastCounter = decision.price; c.ask = decision.price; ev.push({ k: 'counter', price: decision.price }); }
+    if (decision.type === 'counter') { c.lastCounter = decision.price; c.ask = decision.price; ev.push({ k: 'counter', price: decision.price, close: decision.close }); }
 
     c.patience += pd - 1;
     if (c.mood <= -3) c.patience -= 1; // 气坏了，更想走
     if (decision.type === 'leave' || c.patience <= 0) {
       c.status = 'left';
-      ev.push({ k: 'leave', why: decision.why || (c.mood <= -3 ? 'angry' : 'patience') });
+      const why = decision.why || (c.mood <= -3 ? 'angry' : 'patience');
+      ev.push({ k: 'leave', why });
       s.ledger.push(ledgerEntry(c, null));
-      return { events: ev, decision: { type: 'leave', why: decision.why || 'patience' } };
+      return { events: ev, decision: { type: 'leave', why } };
     }
     return { events: ev, decision };
   }
@@ -399,6 +414,9 @@
     return best;
   }
 
+  const FINAL_RX = /(最后一口价|最后的价|一口价|不能再多|不能再加|再多一个子儿都没有|爱当不当|就这个数|就这么多|到顶了)/;
+  const isFinal = text => FINAL_RX.test(text || '');
+
   // ---------- 离线判定（没有 AI 时的关键词版） ----------
   const KW = {
     respect: /(请|您|先生|太太|小姐|老先生|久仰|失敬|佩服|好眼光|好东西|真是|见识|雅|品相|难得|宝物)/,
@@ -433,30 +451,41 @@
     if (rv) parts.push(revealLine(t));
     if (has('inspect') && has('inspect').fake && !rv) parts.push(t.secret.knows ? '（脸色一变）这……您可别乱说，我这可是真东西！' : '（愣住）仿……仿的？我花了大价钱的呀！');
     if (has('guarded')) parts.push(t.secret.deflect);
-    if (d.type === 'accept') parts.push(pick(s, ['（松了口气）成交。东西您收好。', '好，就这么定了。', '行，银钱点清楚，咱们两清。']));
+    if (d.type === 'accept' && d.final) parts.push(pick(s, ['（咬了咬牙）……行，就这个数，算我倒霉。', '（沉默半晌）罢了罢了，成交。']));
+    else if (d.type === 'accept') parts.push(pick(s, ['（松了口气）成交。东西您收好。', '好，就这么定了。', '行，银钱点清楚，咱们两清。']));
+    else if (d.type === 'leave' && d.why === 'final') parts.push(pick(s, ['（冷笑一声）一口价？那您留着自个儿花吧。告辞！', '（一把收起东西）这个数，免谈。']));
     else if (d.type === 'leave') parts.push(d.why === 'insult' ? '（一把抓回东西）欺人太甚！这东西我宁可砸了也不当给你！' : pick(s, ['（叹气）罢了，我去别家问问。', '耽误工夫，告辞！', '（收起东西）这价钱谈不拢，走了。']));
     else if (d.type === 'insult') parts.push(t.proud ? `（涨红了脸）这是打发叫花子吗？少于 ${d.price} 块，免谈！` : `这价也太黑了吧？${d.price} 块，不能再少。`);
-    else if (d.type === 'counter') parts.push(pick(s, [`再添点，${d.price} 块，我就忍痛让给您。`, `${d.price} 块，这是我最实在的价了。`, `您诚心要，${d.price} 块拿走。`]));
+    else if (d.type === 'counter') parts.push((d.close ? pick(s, ['（犹豫了一下，手指在柜台上敲了敲）', '（嘴唇动了动，没马上开口）', '（叹了口气）']) : '') + pick(s, [`再添点，${d.price} 块，我就忍痛让给您。`, `${d.price} 块，这是我最实在的价了。`, `您诚心要，${d.price} 块拿走。`]));
     else if (d.type === 'nocash') parts.push('（狐疑）掌柜的，柜上有这么多现钱吗？');
     else if (!rv && !has('inspect') && !has('guarded')) {
       const m = c.mood;
-      parts.push(m >= 1 ? pick(s, ['掌柜的是爽快人，您说个数吧。', '（神色缓和）您给个公道价，我心里有数。']) : m <= -1 ? pick(s, ['少废话，到底收不收？', '（不耐烦地敲柜台）给个价。']) : pick(s, [`我这东西起码值 ${c.ask} 块。`, '您看着给个价吧。']));
+      const it = t.item.name;
+      parts.push(m >= 1 ? fresh(s, c, ['掌柜的是爽快人，您说个数吧。', '（神色缓和）您给个公道价，我心里有数。', `您是识货的，这${it}到了您手里不委屈。`, '（端起茶碗暖了暖手）您看着办吧。'])
+        : m <= -1 ? fresh(s, c, ['少废话，到底收不收？', '（不耐烦地敲柜台）给个价。', '（别过脸）您要是没诚意，我就不耽误工夫了。'])
+        : fresh(s, c, [`我这东西起码值 ${c.lastCounter || c.ask} 块。`, '您看着给个价吧。', `这${it}，您上手看看就知道了。`, '（把东西往前推了推）怎么说？']));
     }
     if (c.status === 'talking' && c.patience === 1) parts.push('（往门口看了一眼）');
     return parts.join(' ');
   }
   function revealLine(t) { return t.secret.say; }
   function pick(s, arr) { return arr[Math.floor(s.rand() * arr.length)]; }
+  // 不重复客人最近说过的话
+  function fresh(s, c, arr) {
+    const said = c.history.filter(h => h.who === 'npc').slice(-3).map(h => h.text).join('\n');
+    const left = arr.filter(x => !said.includes(x));
+    return pick(s, left.length ? left : arr);
+  }
 
   // ---------- AI 提示词 ----------
   function buildPrompt(s, text, offer, decision) {
     const c = cur(s); const t = c.t;
     const dmap = {
       none: '玩家这句没有报价。不要主动降价，可以重申你的要价或回应他的话。',
-      accept: `玩家出价 ${offer} 块，规则判定：你【接受】成交。`,
-      counter: `玩家出价 ${offer} 块，规则判定：你不同意，【还价 ${decision.price} 块】（台词里必须说出这个数）。`,
+      accept: decision.final ? `玩家撂下"最后一口价" ${offer} 块，规则判定：你咬咬牙【接受】成交。` : `玩家出价 ${offer} 块，规则判定：你【接受】成交。`,
+      counter: `玩家出价 ${offer} 块，规则判定：你不同意，【还价 ${decision.price} 块】（台词里必须说出这个数）。` + (decision.close ? '这个报价其实已经很接近你心里的数了：用一个小动作或停顿流露出犹豫和动心，但嘴上仍然还价。' : '这个报价离你心里的数还远，语气要坚决。'),
       insult: `玩家出价 ${offer} 块，低得离谱，规则判定：你【感到被羞辱】，坚持要 ${decision.price} 块。`,
-      leave: `规则判定：你【失去耐心，起身离开】，台词要有告别动作。`,
+      leave: decision.why === 'final' ? `玩家撂下"最后一口价" ${offer} 块，低于你的底线。规则判定：你【拂袖而去】，台词要有告别动作。` : `规则判定：你【失去耐心，起身离开】，台词要有告别动作。`,
       nocash: `玩家出价 ${offer} 块，但他柜上没那么多现钱，你表示怀疑。`
     };
     const hist = c.history.slice(-8).map(h => (h.who === 'me' ? '掌柜：' : `${t.name}：`) + h.text).join('\n');
@@ -484,7 +513,7 @@ ${hist}
   }
 
   const api = { rng, CUSTOMERS, MOODS, newGame, cur, preview, playerTurn, acceptCounter, dismiss, next, finish,
-    effFloor, target, parseOffer, cnToNum, classifyOffline, offlineReply, buildPrompt, sanitizeJudge };
+    effFloor, target, isFinal, parseOffer, cnToNum, classifyOffline, offlineReply, buildPrompt, sanitizeJudge, validJudge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PawnEngine = api;
 })(typeof self !== 'undefined' ? self : this);
